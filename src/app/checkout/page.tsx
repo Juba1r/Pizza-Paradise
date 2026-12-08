@@ -97,6 +97,8 @@ export default function CheckoutPage() {
           guestPhone: address.phone,
           deliveryAddress: address,
           notes: address.notes,
+          paymentConfirmed: true,
+          paymentMethod: "card",
           items: items.map((i) => ({
             pizzaId: i.pizzaId,
             quantity: i.quantity,

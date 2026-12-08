@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/adminAuth";
 
 export async function GET() {
+  const { errorResponse } = await requireAdmin();
+  if (errorResponse) return errorResponse;
+
   try {
     const activeStatuses: (
       | "PENDING"
@@ -15,6 +19,7 @@ export async function GET() {
       where: { status: { in: activeStatuses } },
       include: {
         items: { include: { pizza: true } },
+        payment: true,
         user: { select: { name: true, email: true, phone: true } },
       },
       orderBy: { createdAt: "asc" },

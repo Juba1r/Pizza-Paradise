@@ -5,7 +5,6 @@ import {
   Instagram,
   Facebook,
   Twitter,
-  MapPin,
   ExternalLink,
   ArrowRight,
 } from "lucide-react";

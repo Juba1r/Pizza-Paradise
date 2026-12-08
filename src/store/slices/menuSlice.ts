@@ -1,6 +1,6 @@
-import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
-interface Pizza {
+export interface MenuPizza {
   id: string;
   name: string;
   description: string;
@@ -8,12 +8,16 @@ interface Pizza {
   imageUrl: string;
   category: string;
   toppings: string;
+  tags?: string;
   featured: boolean;
   rating: number;
+  reviewCount?: number;
+  spiceLevel?: number;
+  prepTime?: number;
 }
 
 interface MenuState {
-  items: Pizza[];
+  items: MenuPizza[];
   loading: boolean;
   error: string | null;
 }

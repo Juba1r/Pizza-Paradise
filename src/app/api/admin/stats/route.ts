@@ -1,15 +1,33 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/adminAuth";
 
 export async function GET() {
+  const { errorResponse } = await requireAdmin();
+  if (errorResponse) return errorResponse;
+
   try {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+
     const [
       totalOrders,
-      totalRevenue,
+      totalRevenueAgg,
       pendingOrders,
+      deliveredOrders,
+      cancelledOrders,
       totalPizzas,
+      availablePizzas,
+      totalUsers,
       todayOrders,
       recentOrders,
+      allPayments,
+      recentPayments,
+      lastSevenDaysOrders,
     ] = await Promise.all([
       prisma.order.count(),
       prisma.order.aggregate({
@@ -18,13 +36,25 @@ export async function GET() {
       }),
       prisma.order.count({
         where: {
-          status: { in: ["PENDING", "CONFIRMED", "PREPARING", "READY"] },
+          status: {
+            in: [
+              "PENDING",
+              "CONFIRMED",
+              "PREPARING",
+              "READY",
+              "OUT_FOR_DELIVERY",
+            ],
+          },
         },
       }),
+      prisma.order.count({ where: { status: "DELIVERED" } }),
+      prisma.order.count({ where: { status: "CANCELLED" } }),
+      prisma.pizza.count(),
       prisma.pizza.count({ where: { available: true } }),
+      prisma.user.count({ where: { role: "USER" } }),
       prisma.order.count({
         where: {
-          createdAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+          createdAt: { gte: startOfToday },
         },
       }),
       prisma.order.findMany({
@@ -33,32 +63,108 @@ export async function GET() {
         include: {
           items: { include: { pizza: true } },
           user: { select: { name: true, email: true } },
+          payment: true,
         },
+      }),
+      prisma.payment.findMany({
+        select: { amount: true, status: true },
+      }),
+      prisma.payment.findMany({
+        take: 8,
+        orderBy: { createdAt: "desc" },
+        include: {
+          order: {
+            select: {
+              id: true,
+              guestName: true,
+              guestEmail: true,
+              status: true,
+              user: { select: { name: true, email: true } },
+            },
+          },
+        },
+      }),
+      prisma.order.findMany({
+        where: {
+          createdAt: { gte: sevenDaysAgo },
+          status: { not: "CANCELLED" },
+        },
+        select: { createdAt: true, total: true },
       }),
     ]);
 
-    // Revenue by day (last 7 days)
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    // Aggregate payments by status
+    let totalPaymentsCollected = 0;
+    let totalPaymentsPending = 0;
+    let totalPaymentsRefunded = 0;
+    let succeededPaymentsCount = 0;
+    let pendingPaymentsCount = 0;
+    let failedPaymentsCount = 0;
 
-    const revenueByDay = await prisma.order.findMany({
-      where: {
-        createdAt: { gte: sevenDaysAgo },
-        status: { not: "CANCELLED" },
-      },
-      select: { createdAt: true, total: true },
-    });
+    for (const p of allPayments) {
+      if (p.status === "SUCCEEDED") {
+        totalPaymentsCollected += p.amount;
+        succeededPaymentsCount += 1;
+      } else if (p.status === "PENDING" || p.status === "PROCESSING") {
+        totalPaymentsPending += p.amount;
+        pendingPaymentsCount += 1;
+      } else if (p.status === "REFUNDED") {
+        totalPaymentsRefunded += p.amount;
+      } else if (p.status === "FAILED") {
+        failedPaymentsCount += 1;
+      }
+    }
+
+    // Build ordered 7-day series
+    const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const chartMap = new Map<
+      string,
+      { day: string; date: string; revenue: number; orders: number }
+    >();
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(sevenDaysAgo);
+      d.setDate(sevenDaysAgo.getDate() + i);
+      const key = d.toISOString().slice(0, 10);
+      chartMap.set(key, {
+        day: dayLabels[d.getDay()],
+        date: key,
+        revenue: 0,
+        orders: 0,
+      });
+    }
+
+    for (const o of lastSevenDaysOrders) {
+      const key = new Date(o.createdAt).toISOString().slice(0, 10);
+      const entry = chartMap.get(key);
+      if (entry) {
+        entry.revenue = +(entry.revenue + o.total).toFixed(2);
+        entry.orders += 1;
+      }
+    }
 
     return NextResponse.json({
       stats: {
         totalOrders,
-        totalRevenue: totalRevenue._sum.total || 0,
+        totalRevenue: totalRevenueAgg._sum.total || 0,
         pendingOrders,
+        deliveredOrders,
+        cancelledOrders,
         totalPizzas,
+        availablePizzas,
+        totalUsers,
         todayOrders,
+        totalPaymentsCount: allPayments.length,
+        totalPaymentsCollected,
+        totalPaymentsPending,
+        totalPaymentsRefunded,
+        succeededPaymentsCount,
+        pendingPaymentsCount,
+        failedPaymentsCount,
       },
       recentOrders,
-      revenueByDay,
+      recentPayments,
+      revenueChart: Array.from(chartMap.values()),
     });
   } catch (error) {
     console.error("Error fetching admin stats:", error);

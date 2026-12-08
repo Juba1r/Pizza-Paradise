@@ -1,5 +1,6 @@
 "use client";
 import { Provider } from "react-redux";
+import { SessionProvider } from "next-auth/react";
 import { store } from "@/store";
 import { useEffect } from "react";
 import { initCart } from "@/store/slices/cartSlice";
@@ -37,8 +38,10 @@ function ClientInitializers({ children }: { children: React.ReactNode }) {
 
 export function ReduxProvider({ children }: { children: React.ReactNode }) {
   return (
-    <Provider store={store}>
-      <ClientInitializers>{children}</ClientInitializers>
-    </Provider>
+    <SessionProvider>
+      <Provider store={store}>
+        <ClientInitializers>{children}</ClientInitializers>
+      </Provider>
+    </SessionProvider>
   );
 }

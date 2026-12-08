@@ -7,11 +7,13 @@ import Image from "next/image";
 import { useAppSelector } from "@/store/hooks";
 import { AnimatePresence } from "framer-motion";
 
+import { MenuPizza } from "@/store/slices/menuSlice";
+
 interface PizzaCardProps {
-  pizza: any;
+  pizza: MenuPizza;
   i: number;
   onClick: () => void;
-  onQuickAdd: (pizza: any, e: React.MouseEvent) => void;
+  onQuickAdd: (pizza: MenuPizza, e: React.MouseEvent) => void;
 }
 
 export function PizzaCard({ pizza, i, onClick, onQuickAdd }: PizzaCardProps) {
@@ -42,7 +44,7 @@ export function PizzaCard({ pizza, i, onClick, onQuickAdd }: PizzaCardProps) {
       const parsed =
         typeof pizza.tags === "string" ? JSON.parse(pizza.tags) : pizza.tags;
       return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   })();
@@ -50,12 +52,12 @@ export function PizzaCard({ pizza, i, onClick, onQuickAdd }: PizzaCardProps) {
   const isVegetarian =
     pizza.category?.toUpperCase() === "VEGETARIAN" ||
     pizza.category?.toUpperCase() === "VEGAN" ||
-    tags.some((t: any) =>
+    tags.some((t: unknown) =>
       ["vegetarian", "vegan", "meat-free", "plant-based"].includes(
         String(t).toLowerCase(),
       ),
     ) ||
-    toppings.some((t: any) => String(t).toLowerCase().includes("vegetarian")) ||
+    toppings.some((t: unknown) => String(t).toLowerCase().includes("vegetarian")) ||
     pizza.name?.toLowerCase().includes("veggie") ||
     pizza.name?.toLowerCase().includes("quattro") ||
     pizza.name?.toLowerCase().includes("margherita") ||

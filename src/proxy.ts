@@ -1,23 +1,23 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
-// According to the Next.js 16 convention, this file replaces middleware.ts
+
+// Next.js 16 proxy convention replacing middleware.ts
 export default auth((req) => {
   const { nextUrl } = req;
   const isLoggedIn = !!req.auth;
-  const role = (req.auth?.user as any)?.role;
+  const role = (req.auth?.user as { role?: string } | undefined)?.role;
 
   // Protect admin routes
   if (nextUrl.pathname.startsWith("/admin")) {
     if (!isLoggedIn) {
-      return NextResponse.redirect(new URL("/auth/login", nextUrl));
+      const loginUrl = new URL("/auth/login", nextUrl);
+      loginUrl.searchParams.set("callbackUrl", nextUrl.pathname);
+      return NextResponse.redirect(loginUrl);
     }
     if (role !== "ADMIN") {
       return NextResponse.redirect(new URL("/", nextUrl));
     }
   }
-
-  // Protect checkout/orders for guests (if desired, or allow guests)
-  // For now, let's allow guests to checkout as implemented in the checkout page
 
   return NextResponse.next();
 });

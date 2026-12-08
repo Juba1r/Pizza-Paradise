@@ -17,7 +17,6 @@ export default function ScrollSequence({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [images, setImages] = useState<HTMLImageElement[]>([]);
   const [imagesLoaded, setImagesLoaded] = useState(0);
-  const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
 
   // Track absolute window scroll to control the animation without breaking flex layout
   const { scrollY } = useScroll();
@@ -79,8 +78,6 @@ export default function ScrollSequence({
             Math.max(0, Math.floor(latest * frameCount)),
           );
 
-          setCurrentFrameIndex(frameIndex);
-
           const currentImage = images[frameIndex];
           if (
             currentImage &&
@@ -104,21 +101,6 @@ export default function ScrollSequence({
 
   const progressPercent = Math.round((imagesLoaded / frameCount) * 100);
   const isLoading = imagesLoaded < frameCount;
-
-  // Detect theme
-  const [isDark, setIsDark] = useState(false);
-  useEffect(() => {
-    const checkTheme = () => {
-      setIsDark(document.documentElement.getAttribute("data-theme") === "dark");
-    };
-    checkTheme();
-    const observer = new MutationObserver(checkTheme);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    return () => observer.disconnect();
-  }, []);
 
   // Frame 1 = white bg, frames ~30+ = dark bg
   // In light mode: use 'lighten' which keeps the brighter pixel at each position.

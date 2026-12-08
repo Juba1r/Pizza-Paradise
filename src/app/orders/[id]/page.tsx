@@ -8,6 +8,7 @@ import {
   getOrderStatusColor,
 } from "@/lib/utils";
 import { Clock, MapPin, RefreshCw } from "lucide-react";
+import { Order, OrderItem } from "@/types";
 
 const STATUS_STEPS = [
   { key: "PENDING", label: "Order Placed", emoji: "📋" },
@@ -27,7 +28,7 @@ const cardStyle: React.CSSProperties = {
 export default function OrderTrackingPage() {
   const { id } = useParams();
   const router = useRouter();
-  const [order, setOrder] = useState<any>(null);
+  const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -261,7 +262,7 @@ export default function OrderTrackingPage() {
           <div className="p-6 mb-6" style={cardStyle}>
             <h3 className="text-lg font-black mb-4">Your Order</h3>
             <div className="space-y-3">
-              {order.items?.map((item: any) => (
+              {order.items?.map((item: OrderItem) => (
                 <div key={item.id} className="flex items-center gap-3">
                   <span className="text-3xl">🍕</span>
                   <div className="flex-1">

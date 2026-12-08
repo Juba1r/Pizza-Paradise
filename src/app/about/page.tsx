@@ -25,12 +25,12 @@ export default function AboutPage() {
             OUR STORY
           </span>
           <h1 className="text-6xl md:text-[5.5rem] font-black leading-[0.9] mb-12 uppercase tracking-tighter text-center">
-            THE PEOPLE'S
+            THE PEOPLE&apos;S
             <br />
             <span style={{ color: "var(--primary)" }}>PIZZERIA</span>
           </h1>
           <p className="text-xl sm:text-2xl max-w-3xl mx-auto font-medium leading-relaxed opacity-70 px-4 text-center">
-            Founded in 1999 on Goodge Street, we've been serving authentic,
+            Founded in 1999 on Goodge Street, we&apos;ve been serving authentic,
             stone-baked pizza to Londoners for over 25 years.
           </p>
         </motion.div>
@@ -42,7 +42,7 @@ export default function AboutPage() {
               Family Run
             </h2>
             <p className="text-lg sm:text-xl leading-relaxed opacity-80">
-              ICCO is central London's family run independent pizzeria. Born out
+              ICCO is central London&apos;s family run independent pizzeria. Born out
               of a passion for great value and high-quality ingredients, we
               opened our doors for the first time in 1999 in the heart of
               Fitzrovia.

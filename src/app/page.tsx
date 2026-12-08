@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import {
   ArrowRight,
-  Star,
   Clock,
   MapPin,
   Instagram,
@@ -11,15 +10,6 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import ScrollSequence from "@/components/animations/ScrollSequence";
-
-const cardStyle: React.CSSProperties = {
-  background: "var(--bg-card)",
-  borderRadius: "var(--radius-xl)",
-  border: "1px solid var(--border)",
-  height: "100%",
-  display: "flex",
-  flexDirection: "column",
-};
 
 export default function HomePage() {
   return (
@@ -61,8 +51,8 @@ export default function HomePage() {
 
               <div className="max-w-xl mx-auto lg:mx-0 space-y-4 sm:space-y-12 mb-8 sm:mb-20">
                 <p className="text-base sm:text-lg md:text-2xl lg:text-3xl font-medium leading-[1.4] opacity-70 italic font-serif">
-                  "The People's Pizzeria. Serving fresh, handmade pizza to
-                  Londoners since 1999."
+                  &ldquo;The People&apos;s Pizzeria. Serving fresh, handmade pizza to
+                  Londoners since 1999.&rdquo;
                 </p>
 
                 <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-6 justify-center lg:justify-start">
@@ -183,8 +173,8 @@ export default function HomePage() {
 
                 <div className="space-y-3 md:space-y-6 mb-4 md:mb-8">
                   <p className="text-base sm:text-lg md:text-xl lg:text-2xl font-black leading-tight tracking-tight opacity-90 italic">
-                    "London&apos;s original stone-baked spot. Crafted with soul
-                    in Fitzrovia since 1999."
+                    &ldquo;London&apos;s original stone-baked spot. Crafted with soul
+                    in Fitzrovia since 1999.&rdquo;
                   </p>
                   <p className="text-xs sm:text-base md:text-lg leading-relaxed opacity-60 max-w-2xl font-medium">
                     Today, our family has grown, but our values remain the same.

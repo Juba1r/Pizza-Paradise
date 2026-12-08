@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth();
     const body = await request.json();
     const {
       userId,
@@ -12,6 +14,8 @@ export async function POST(request: NextRequest) {
       items,
       deliveryAddress,
       notes,
+      paymentConfirmed,
+      paymentMethod,
     } = body;
 
     if (!items || items.length === 0) {
@@ -28,11 +32,14 @@ export async function POST(request: NextRequest) {
     const tax = subtotal * 0.08;
     const total = subtotal + deliveryFee + tax;
 
+    const resolvedUserId =
+      userId || (session?.user as { id?: string } | undefined)?.id || null;
+
     const order = await prisma.order.create({
       data: {
-        userId: userId || null,
-        guestEmail: guestEmail || null,
-        guestName: guestName || null,
+        userId: resolvedUserId,
+        guestEmail: guestEmail || session?.user?.email || null,
+        guestName: guestName || session?.user?.name || null,
         guestPhone: guestPhone || null,
         deliveryAddress: deliveryAddress
           ? JSON.stringify(deliveryAddress)
@@ -42,7 +49,7 @@ export async function POST(request: NextRequest) {
         deliveryFee,
         tax,
         total,
-        status: "PENDING",
+        status: paymentConfirmed ? "CONFIRMED" : "PENDING",
         items: {
           create: items.map(
             (item: {
@@ -63,7 +70,8 @@ export async function POST(request: NextRequest) {
         payment: {
           create: {
             amount: total,
-            status: "PENDING",
+            status: paymentConfirmed ? "SUCCEEDED" : "PENDING",
+            method: paymentMethod || "card",
           },
         },
       },
@@ -74,19 +82,13 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ order }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
     console.error("Error creating order:", error);
-    // Fallback for Vercel demo if DB is not connected
-    const mockOrder = {
-      id: "mock-order-" + Math.random().toString(36).substr(2, 9),
-      status: "PENDING",
-      total: 25.0,
-      createdAt: new Date().toISOString(),
-      items: [],
-      warning: "Order simulated in offline mode (DB connection failed)",
-      details: error.message,
-    };
-    return NextResponse.json({ order: mockOrder }, { status: 201 });
+    return NextResponse.json(
+      { error: "Failed to create order", details: message },
+      { status: 500 },
+    );
   }
 }
 
@@ -95,12 +97,22 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const userId = searchParams.get("userId");
     const status = searchParams.get("status");
-    const limit = parseInt(searchParams.get("limit") || "20");
-    const page = parseInt(searchParams.get("page") || "1");
+    const search = searchParams.get("search")?.trim();
+    const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 100);
+    const page = Math.max(parseInt(searchParams.get("page") || "1"), 1);
 
     const where: Record<string, unknown> = {};
     if (userId) where.userId = userId;
-    if (status) where.status = status;
+    if (status && status !== "ALL") where.status = status;
+    if (search) {
+      where.OR = [
+        { id: { contains: search } },
+        { guestName: { contains: search } },
+        { guestEmail: { contains: search } },
+        { user: { name: { contains: search } } },
+        { user: { email: { contains: search } } },
+      ];
+    }
 
     const [orders, total] = await Promise.all([
       prisma.order.findMany({
@@ -108,6 +120,7 @@ export async function GET(request: NextRequest) {
         include: {
           items: { include: { pizza: true } },
           payment: true,
+          user: { select: { name: true, email: true, phone: true } },
         },
         orderBy: { createdAt: "desc" },
         take: limit,
@@ -122,19 +135,19 @@ export async function GET(request: NextRequest) {
       page,
       totalPages: Math.ceil(total / limit),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error";
     console.error("Error fetching orders:", error);
-    // Return empty list instead of 500 for better Vercel demo stability
     return NextResponse.json(
       {
         orders: [],
         total: 0,
         page: 1,
         totalPages: 0,
-        warning: "Running in offline mode (DB connection failed)",
-        details: error.message,
+        error: "Failed to fetch orders",
+        details: message,
       },
-      { status: 200 },
+      { status: 500 },
     );
   }
 }

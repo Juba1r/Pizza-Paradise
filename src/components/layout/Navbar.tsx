@@ -2,20 +2,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ShoppingBag,
-  Menu as MenuIcon,
-  X,
   User,
   Moon,
   Sun,
-  MapPin,
-  Info,
-  Phone,
   ArrowRight,
   Instagram,
   Facebook,
+  ShieldCheck,
 } from "lucide-react";
 import Image from "next/image";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -39,10 +36,16 @@ const NAV_LINKS = [
 export default function Navbar() {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
+  const { data: session } = useSession();
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "ADMIN";
   const cartCount = useAppSelector(selectCartCount);
   const isMobileMenuOpen = useAppSelector(selectMobileMenuOpen);
   const theme = useAppSelector(selectTheme);
   const [scrolled, setScrolled] = useState(false);
+
+  const navLinks = isAdmin
+    ? [...NAV_LINKS, { name: "ADMIN", path: "/admin" }]
+    : NAV_LINKS;
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -96,7 +99,7 @@ export default function Navbar() {
             border: scrolled ? "none" : "1px solid rgba(0,0,0,0.05)",
           }}
         >
-          {NAV_LINKS.map((link) => (
+          {navLinks.map((link) => (
             <Link
               key={link.name}
               href={link.path}
@@ -166,14 +169,33 @@ export default function Navbar() {
             </AnimatePresence>
           </motion.button>
 
-          {/* User Profile */}
-          <Link href="/auth/login" className="hidden xl:flex">
+          {/* User Profile / Admin */}
+          <Link
+            href={isAdmin ? "/admin" : "/auth/login"}
+            title={
+              session?.user
+                ? `${session.user.name || session.user.email} (${isAdmin ? "Admin" : "Account"})`
+                : "Sign In"
+            }
+            className="hidden xl:flex"
+          >
             <motion.div
               whileHover={{ scale: 1.15 }}
-              className="w-14 h-14 rounded-2xl bg-elevated border border-border flex items-center justify-center shadow-sm"
-              style={{ color: "var(--text-heading)" }}
+              className="w-14 h-14 rounded-2xl bg-elevated border border-border flex items-center justify-center shadow-sm relative"
+              style={{
+                color: isAdmin ? "var(--primary)" : "var(--text-heading)",
+              }}
             >
-              <User size={22} />
+              {isAdmin ? <ShieldCheck size={22} /> : <User size={22} />}
+              {session?.user && (
+                <span
+                  className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full border-2"
+                  style={{
+                    backgroundColor: "var(--secondary)",
+                    borderColor: "var(--bg-body)",
+                  }}
+                />
+              )}
             </motion.div>
           </Link>
 
@@ -245,7 +267,7 @@ export default function Navbar() {
             <div className="fixed bottom-0 left-0 w-[80%] h-[50%] bg-primary/10 blur-[100px] rounded-full pointer-events-none -z-10" />
 
             <div className="flex flex-col gap-2 z-10 w-full mb-10 mt-4 sm:mt-8">
-              {NAV_LINKS.map((link, index) => (
+              {navLinks.map((link, index) => (
                 <motion.div
                   key={link.name}
                   initial={{ opacity: 0, y: 30 }}
@@ -311,7 +333,11 @@ export default function Navbar() {
               >
                 <div className="absolute inset-0 bg-primary/5 translate-y-[100%] group-hover:translate-y-0 transition-transform duration-300" />
                 <User size={28} className="text-primary relative z-10" />
-                <span className="relative z-10 tracking-wide">My Account</span>
+                <span className="relative z-10 tracking-wide">
+                  {session?.user
+                    ? session.user.name || session.user.email
+                    : "Sign In / Account"}
+                </span>
                 <ArrowRight className="opacity-0 group-hover:opacity-100 -translate-x-4 group-hover:translate-x-0 transition-all ml-auto relative z-10 text-primary" />
               </Link>
 

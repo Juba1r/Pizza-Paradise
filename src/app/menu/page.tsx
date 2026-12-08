@@ -17,6 +17,7 @@ import {
   fetchPizzas,
   selectPizzas,
   selectPizzasLoading,
+  MenuPizza,
 } from "@/store/slices/menuSlice";
 import {
   setActiveCategory,
@@ -34,8 +35,10 @@ const categories = [
   { label: "ALL", value: "ALL" },
   { label: "SPECIALTY", value: "SPECIALTY" },
   { label: "VEGETARIAN", value: "VEGETARIAN" },
-  { label: "NON-VEG", value: "NON-VEG" },
+  { label: "NON-VEG", value: "NON_VEG" },
   { label: "VEGAN", value: "VEGAN" },
+  { label: "SIDES", value: "SIDES" },
+  { label: "DRINKS", value: "DRINKS" },
 ];
 
 export default function MenuPage() {
@@ -45,7 +48,7 @@ export default function MenuPage() {
   const activeCategory = useAppSelector(selectActiveCategory);
   const searchQuery = useAppSelector(selectSearchQuery);
 
-  const [selectedPizza, setSelectedPizza] = useState<any>(null);
+  const [selectedPizza, setSelectedPizza] = useState<MenuPizza | null>(null);
   const [selectedSize, setSelectedSize] = useState("MEDIUM");
   const [quantity, setQuantity] = useState(1);
   const [sortOption, setSortOption] = useState("POPULAR");
@@ -90,7 +93,7 @@ export default function MenuPage() {
     dispatch(fetchPizzas());
   }, [dispatch]);
 
-  const quickAdd = (pizza: any, e: React.MouseEvent) => {
+  const quickAdd = (pizza: MenuPizza, e: React.MouseEvent) => {
     e.stopPropagation();
     dispatch(
       addItem({
@@ -109,6 +112,7 @@ export default function MenuPage() {
   };
 
   const handleAddToCart = () => {
+    if (!selectedPizza) return;
     const price = calculatePizzaPrice(selectedPizza.price, selectedSize);
     dispatch(
       addItem({
@@ -146,7 +150,7 @@ export default function MenuPage() {
             THE <span style={{ color: "var(--primary)" }}>MENU</span>
           </h1>
           <p className="text-xl max-w-2xl mx-auto font-medium leading-relaxed opacity-70 text-center">
-            Legendary stone-baked artisan pizzas created with London's tastes in
+            Legendary stone-baked artisan pizzas created with London&apos;s tastes in
             mind. Crafted since 1999.
           </p>
         </motion.div>

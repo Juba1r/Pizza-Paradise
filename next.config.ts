@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
   serverExternalPackages: ["@prisma/client", "bcryptjs"],
+  outputFileTracingIncludes: {
+    "/**": ["./prisma/**/*"],
+  },
   typescript: {
     ignoreBuildErrors: false,
   },

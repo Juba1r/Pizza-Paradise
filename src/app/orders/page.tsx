@@ -9,9 +9,10 @@ import {
   getOrderStatusLabel,
 } from "@/lib/utils";
 import { Package, ExternalLink } from "lucide-react";
+import { Order, OrderItem } from "@/types";
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -135,7 +136,7 @@ export default function OrdersPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 mb-3">
-                    {order.items?.slice(0, 3).map((item: any) => (
+                    {order.items?.slice(0, 3).map((item: OrderItem) => (
                       <span
                         key={item.id}
                         className="text-xs px-2 py-1 rounded-lg"

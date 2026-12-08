@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { Mail, Phone, MapPin, MessageSquare, Send, Globe } from "lucide-react";
+import { Mail, Phone, Send, Globe } from "lucide-react";
 
 const cardStyle: React.CSSProperties = {
   background: "var(--bg-card)",
@@ -40,7 +40,7 @@ export default function ContactPage() {
             CONTACT <span style={{ color: "var(--primary)" }}>US</span>
           </h1>
           <p className="text-2xl max-w-3xl mx-auto font-medium leading-relaxed opacity-70 text-center">
-            Have a question, feedback, or just want to talk pizza? We're all
+            Have a question, feedback, or just want to talk pizza? We&apos;re all
             ears.
           </p>
         </motion.div>
