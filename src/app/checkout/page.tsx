@@ -5,11 +5,14 @@ import { motion } from "framer-motion";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
 import {
   selectCartItems,
-  selectCartTotal,
+  selectAppliedPromo,
+  applyPromo,
+  removePromo,
   clearCart,
 } from "@/store/slices/cartSlice";
 import { setCurrentOrder } from "@/store/slices/orderSlice";
 import { formatCurrency } from "@/lib/utils";
+import { AppliedPromo, estimateOrderTotals } from "@/lib/discounts";
 import toast from "react-hot-toast";
 import {
   CreditCard,
@@ -18,6 +21,8 @@ import {
   CheckCircle,
   ArrowRight,
   Loader2,
+  Tag,
+  Sparkles,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -46,13 +51,43 @@ export default function CheckoutPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectCartItems);
-  const subtotal = useAppSelector(selectCartTotal);
-  const deliveryFee = 3.99;
-  const tax = subtotal * 0.08;
-  const total = subtotal + deliveryFee + tax;
+  const appliedPromo = useAppSelector(selectAppliedPromo);
+  const [promoCodeInput, setPromoCodeInput] = useState("");
+  const [applyingPromo, setApplyingPromo] = useState(false);
+
+  const totals = estimateOrderTotals({
+    items,
+    promo: appliedPromo,
+  });
+  const total = totals.total;
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [orderId, setOrderId] = useState("");
+
+  const handleApplyPromo = async () => {
+    const code = promoCodeInput.trim().toUpperCase();
+    if (!code) return;
+    setApplyingPromo(true);
+    try {
+      const res = await fetch("/api/discounts/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal: totals.subtotal }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.valid) {
+        toast.error(data.message || "Invalid promo code");
+        return;
+      }
+      dispatch(applyPromo(data.promo as AppliedPromo));
+      setPromoCodeInput("");
+      toast.success(data.message);
+    } catch {
+      toast.error("Failed to validate promo code");
+    } finally {
+      setApplyingPromo(false);
+    }
+  };
 
   const [address, setAddress] = useState({
     name: "",
@@ -99,6 +134,9 @@ export default function CheckoutPage() {
           notes: address.notes,
           paymentConfirmed: true,
           paymentMethod: "card",
+          promoCode:
+            appliedPromo && totals.promoQualifies ? appliedPromo.code : null,
+          itemDiscountSavings: totals.itemDiscountSavings,
           items: items.map((i) => ({
             pizzaId: i.pizzaId,
             quantity: i.quantity,
@@ -682,22 +720,60 @@ export default function CheckoutPage() {
                   style={{ background: "var(--border)" }}
                 />
                 <div className="space-y-2 text-sm">
-                  {[
-                    ["Subtotal", subtotal],
-                    ["Delivery", deliveryFee],
-                    ["Tax", tax],
-                  ].map(([label, val]) => (
+                  {totals.itemDiscountSavings > 0 && (
                     <div
-                      key={label as string}
-                      className="flex justify-between"
-                      style={{ color: "var(--text-muted)" }}
+                      className="flex justify-between font-bold"
+                      style={{ color: "var(--secondary)" }}
                     >
-                      <span>{label as string}</span>
-                      <span style={{ color: "var(--text-heading)" }}>
-                        {formatCurrency(val as number)}
-                      </span>
+                      <span>Pizza Deal Savings</span>
+                      <span>-{formatCurrency(totals.itemDiscountSavings)}</span>
                     </div>
-                  ))}
+                  )}
+                  <div
+                    className="flex justify-between"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    <span>Subtotal</span>
+                    <span style={{ color: "var(--text-heading)" }}>
+                      {formatCurrency(totals.subtotal)}
+                    </span>
+                  </div>
+                  {totals.promoDiscount > 0 && (
+                    <div
+                      className="flex justify-between font-bold"
+                      style={{ color: "var(--secondary)" }}
+                    >
+                      <span>Promo ({appliedPromo?.code})</span>
+                      <span>-{formatCurrency(totals.promoDiscount)}</span>
+                    </div>
+                  )}
+                  <div
+                    className="flex justify-between"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    <span>Delivery</span>
+                    <span
+                      style={{
+                        color: totals.freeDelivery
+                          ? "var(--secondary)"
+                          : "var(--text-heading)",
+                        fontWeight: totals.freeDelivery ? 800 : 400,
+                      }}
+                    >
+                      {totals.freeDelivery
+                        ? "FREE"
+                        : formatCurrency(totals.deliveryFee)}
+                    </span>
+                  </div>
+                  <div
+                    className="flex justify-between"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    <span>Tax</span>
+                    <span style={{ color: "var(--text-heading)" }}>
+                      {formatCurrency(totals.tax)}
+                    </span>
+                  </div>
                 </div>
                 <div
                   className="h-px my-4"
@@ -708,6 +784,74 @@ export default function CheckoutPage() {
                   <span style={{ color: "var(--primary)" }}>
                     {formatCurrency(total)}
                   </span>
+                </div>
+                {totals.totalSavings > 0 && (
+                  <div
+                    className="mt-3 p-3 rounded-2xl text-xs font-black flex items-center justify-between"
+                    style={{
+                      background: "rgba(0,141,68,0.1)",
+                      color: "var(--secondary)",
+                    }}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Sparkles size={13} /> Total Discount Saved
+                    </span>
+                    <span>-{formatCurrency(totals.totalSavings)}</span>
+                  </div>
+                )}
+                <div className="mt-4">
+                  {appliedPromo ? (
+                    <div
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold"
+                      style={{
+                        background: "var(--bg-elevated)",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      <span
+                        className="flex items-center gap-1.5"
+                        style={{ color: "var(--secondary)" }}
+                      >
+                        <Tag size={12} /> {appliedPromo.code}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => dispatch(removePromo())}
+                        className="text-[11px] font-extrabold cursor-pointer"
+                        style={{ color: "var(--primary)" }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Promo code"
+                        value={promoCodeInput}
+                        onChange={(e) => setPromoCodeInput(e.target.value)}
+                        className="flex-1 text-xs px-3 py-2.5 rounded-xl outline-none font-bold uppercase"
+                        style={{
+                          background: "var(--bg-input)",
+                          border: "1px solid var(--border)",
+                          color: "var(--text-heading)",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={applyingPromo}
+                        onClick={handleApplyPromo}
+                        className="px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                        style={{
+                          background: "var(--bg-elevated)",
+                          border: "1px solid var(--border)",
+                          color: "var(--primary)",
+                        }}
+                      >
+                        {applyingPromo ? "..." : "Apply"}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div
                   className="mt-5 p-3 rounded-2xl text-xs text-center font-bold"

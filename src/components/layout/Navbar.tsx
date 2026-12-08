@@ -56,7 +56,7 @@ export default function Navbar() {
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-500 ${
-        scrolled ? "py-3 md:py-4 shadow-xl" : "py-5 md:py-10"
+        scrolled ? "py-3 md:py-4 shadow-xl" : "py-4 md:py-6"
       }`}
     >
       <div
@@ -93,17 +93,17 @@ export default function Navbar() {
 
         {/* Desktop Nav */}
         <div
-          className="hidden lg:flex items-center gap-14 px-12 py-5 rounded-[24px]"
+          className="hidden lg:flex items-center gap-6 xl:gap-10 px-6 xl:px-10 py-3.5 rounded-[22px]"
           style={{
             background: scrolled ? "transparent" : "rgba(255,255,255,0.03)",
-            border: scrolled ? "none" : "1px solid rgba(0,0,0,0.05)",
+            border: scrolled ? "none" : "1px solid var(--border)",
           }}
         >
           {navLinks.map((link) => (
             <Link
               key={link.name}
               href={link.path}
-              className="relative text-[11px] font-black tracking-[0.25em] transition-all hover:text-primary"
+              className="relative text-[11px] font-black tracking-[0.2em] transition-all hover:text-primary whitespace-nowrap"
               style={{
                 color:
                   pathname === link.path
@@ -177,11 +177,11 @@ export default function Navbar() {
                 ? `${session.user.name || session.user.email} (${isAdmin ? "Admin" : "Account"})`
                 : "Sign In"
             }
-            className="hidden xl:flex"
+            className="hidden sm:flex"
           >
             <motion.div
               whileHover={{ scale: 1.15 }}
-              className="w-14 h-14 rounded-2xl bg-elevated border border-border flex items-center justify-center shadow-sm relative"
+              className="w-11 h-11 md:w-14 md:h-14 rounded-2xl bg-elevated border border-border flex items-center justify-center shadow-sm relative"
               style={{
                 color: isAdmin ? "var(--primary)" : "var(--text-heading)",
               }}

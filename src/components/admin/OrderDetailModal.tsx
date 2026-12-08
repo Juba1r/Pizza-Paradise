@@ -331,6 +331,18 @@ export function OrderDetailModal({
                 <span>Tax</span>
                 <span>{formatCurrency(order.tax)}</span>
               </div>
+              {(order.discount ?? 0) > 0 && (
+                <div
+                  className="flex justify-between font-bold"
+                  style={{ color: "var(--secondary)" }}
+                >
+                  <span>
+                    Discount Saved
+                    {order.promoCode ? ` (${order.promoCode})` : ""}
+                  </span>
+                  <span>-{formatCurrency(order.discount ?? 0)}</span>
+                </div>
+              )}
               <div
                 className="flex justify-between pt-2 font-black text-base"
                 style={{

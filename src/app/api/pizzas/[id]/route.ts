@@ -85,6 +85,16 @@ export async function PUT(
       }
       data.price = +parsedPrice.toFixed(2);
     }
+    if (body.discountPercent !== undefined) {
+      const parsedDiscount = parseFloat(String(body.discountPercent));
+      if (Number.isNaN(parsedDiscount) || parsedDiscount < 0 || parsedDiscount > 90) {
+        return NextResponse.json(
+          { error: "Discount must be between 0% and 90%" },
+          { status: 400 },
+        );
+      }
+      data.discountPercent = +parsedDiscount.toFixed(1);
+    }
     if (body.category !== undefined) {
       const category = String(body.category).toUpperCase();
       if (!VALID_CATEGORIES.includes(category as (typeof VALID_CATEGORIES)[number])) {

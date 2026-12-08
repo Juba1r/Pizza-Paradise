@@ -52,6 +52,9 @@ export async function GET(request: NextRequest) {
     if (featured === "true") {
       where.featured = true;
     }
+    if (searchParams.get("discounted") === "true") {
+      where.discountPercent = { gt: 0 };
+    }
     if (available === "all") {
       // Admin view: return both available and unavailable items
     } else if (available === "false") {
@@ -119,12 +122,17 @@ export async function POST(request: NextRequest) {
       1,
       parseInt(String(body.prepTime ?? 15), 10) || 15,
     );
+    const discountPercent = Math.min(
+      90,
+      Math.max(0, parseFloat(String(body.discountPercent ?? 0)) || 0),
+    );
 
     const pizza = await prisma.pizza.create({
       data: {
         name,
         description,
         price: +parsedPrice.toFixed(2),
+        discountPercent: +discountPercent.toFixed(1),
         category: category as (typeof VALID_CATEGORIES)[number],
         imageUrl:
           typeof body.imageUrl === "string" && body.imageUrl.trim()

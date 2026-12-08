@@ -40,16 +40,19 @@ import {
   TrendingUp,
   AlertCircle,
   Loader2,
+  Tag,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   AdminOrder,
   AdminPayment,
   AdminPizza,
+  AdminPromo,
   AdminStatsData,
   PaymentSummary,
   RevenueChartPoint,
 } from "@/components/admin/types";
+import { getDiscountedPrice } from "@/lib/discounts";
 import { MenuItemModal } from "@/components/admin/MenuItemModal";
 import { OrderDetailModal } from "@/components/admin/OrderDetailModal";
 
@@ -107,7 +110,7 @@ export default function AdminDashboard() {
   const { data: session, status: sessionStatus } = useSession();
 
   const [activeTab, setActiveTab] = useState<
-    "dashboard" | "queue" | "orders" | "payments" | "menu"
+    "dashboard" | "queue" | "orders" | "payments" | "menu" | "promos"
   >("dashboard");
 
   const [stats, setStats] = useState<AdminStatsData | null>(null);
@@ -131,6 +134,17 @@ export default function AdminDashboard() {
   const [menuSearch, setMenuSearch] = useState("");
   const [menuCategoryFilter, setMenuCategoryFilter] = useState("ALL");
 
+  const [promos, setPromos] = useState<AdminPromo[]>([]);
+  const [creatingPromo, setCreatingPromo] = useState(false);
+  const [promoForm, setPromoForm] = useState({
+    code: "",
+    description: "",
+    type: "PERCENT" as "PERCENT" | "FIXED" | "FREE_DELIVERY",
+    value: "15",
+    minOrder: "0",
+    maxDiscount: "",
+  });
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingOrder, setUpdatingOrder] = useState<string | null>(null);
@@ -143,13 +157,14 @@ export default function AdminDashboard() {
   const fetchCoreData = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
     try {
-      const [statsRes, queueRes, ordersRes, paymentsRes, pizzasRes] =
+      const [statsRes, queueRes, ordersRes, paymentsRes, pizzasRes, promosRes] =
         await Promise.all([
           fetch("/api/admin/stats"),
           fetch("/api/orders/queue"),
           fetch("/api/orders?limit=100"),
           fetch("/api/admin/payments?limit=100"),
           fetch("/api/pizzas?available=all"),
+          fetch("/api/admin/promos"),
         ]);
 
       if (statsRes.ok) {
@@ -179,6 +194,11 @@ export default function AdminDashboard() {
       if (pizzasRes.ok) {
         const pizzasData = await pizzasRes.json();
         setPizzas(pizzasData.pizzas || []);
+      }
+
+      if (promosRes.ok) {
+        const promosData = await promosRes.json();
+        setPromos(promosData.promos || []);
       }
     } catch {
       if (isManual) toast.error("Failed to refresh dashboard data");
@@ -313,6 +333,81 @@ export default function AdminDashboard() {
       await fetchCoreData();
     } catch {
       toast.error("Failed to delete item");
+    }
+  };
+
+  const handleCreatePromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingPromo(true);
+    try {
+      const res = await fetch("/api/admin/promos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: promoForm.code,
+          description: promoForm.description,
+          type: promoForm.type,
+          value: promoForm.type === "FREE_DELIVERY" ? 3.99 : Number(promoForm.value),
+          minOrder: Number(promoForm.minOrder) || 0,
+          maxDiscount: promoForm.maxDiscount ? Number(promoForm.maxDiscount) : null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to create promo code");
+        return;
+      }
+      toast.success(`Promo code ${data.promo.code} created!`);
+      setPromoForm({
+        code: "",
+        description: "",
+        type: "PERCENT",
+        value: "15",
+        minOrder: "0",
+        maxDiscount: "",
+      });
+      await fetchCoreData();
+    } catch {
+      toast.error("Failed to create promo code");
+    } finally {
+      setCreatingPromo(false);
+    }
+  };
+
+  const togglePromoActive = async (promo: AdminPromo) => {
+    try {
+      const res = await fetch(`/api/admin/promos/${promo.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: !promo.active }),
+      });
+      if (!res.ok) {
+        toast.error("Failed to update promo");
+        return;
+      }
+      toast.success(
+        `${promo.code} is now ${!promo.active ? "Active" : "Paused"}`,
+      );
+      await fetchCoreData();
+    } catch {
+      toast.error("Failed to update promo");
+    }
+  };
+
+  const deletePromo = async (promo: AdminPromo) => {
+    if (!window.confirm(`Delete promo code "${promo.code}"?`)) return;
+    try {
+      const res = await fetch(`/api/admin/promos/${promo.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        toast.error("Failed to delete promo");
+        return;
+      }
+      toast.success(`Deleted ${promo.code}`);
+      await fetchCoreData();
+    } catch {
+      toast.error("Failed to delete promo");
     }
   };
 
@@ -467,6 +562,7 @@ export default function AdminDashboard() {
     { id: "orders", label: `All Orders (${allOrders.length})` },
     { id: "payments", label: `Payments (${payments.length})` },
     { id: "menu", label: `Menu & Items (${pizzas.length})` },
+    { id: "promos", label: `Discounts & Promos (${promos.length})` },
   ] as const;
 
   return (
@@ -827,6 +923,24 @@ export default function AdminDashboard() {
                         style={{ color: "#e31e24" }}
                       >
                         {stats?.failedPaymentsCount ?? 0}
+                      </span>
+                    </div>
+
+                    <div
+                      className="p-3.5 rounded-2xl flex items-center justify-between"
+                      style={{ background: "var(--bg-elevated)" }}
+                    >
+                      <span
+                        className="text-xs font-bold"
+                        style={{ color: "var(--text-body)" }}
+                      >
+                        Discounts Given ({stats?.activePromosCount ?? 0} active promos)
+                      </span>
+                      <span
+                        className="font-black text-sm"
+                        style={{ color: "var(--secondary)" }}
+                      >
+                        -{formatCurrency(stats?.totalDiscountsGiven ?? 0)}
                       </span>
                     </div>
                   </div>
@@ -1837,6 +1951,14 @@ export default function AdminDashboard() {
                         <span className="badge badge-green shadow">
                           {pizza.category.replace("_", "-")}
                         </span>
+                        {(pizza.discountPercent ?? 0) > 0 && (
+                          <span
+                            className="badge shadow text-white"
+                            style={{ background: "#ff6b00" }}
+                          >
+                            -{pizza.discountPercent}% OFF
+                          </span>
+                        )}
                         {pizza.featured && (
                           <span className="badge badge-red shadow">
                             HOT SELLER
@@ -1876,12 +1998,30 @@ export default function AdminDashboard() {
                           >
                             {pizza.name}
                           </h3>
-                          <span
-                            className="font-black text-base shrink-0"
-                            style={{ color: "var(--secondary)" }}
-                          >
-                            {formatCurrency(pizza.price)}
-                          </span>
+                          {(() => {
+                            const priceInfo = getDiscountedPrice(
+                              pizza.price,
+                              pizza.discountPercent ?? 0,
+                            );
+                            return (
+                              <div className="text-right shrink-0">
+                                {priceInfo.hasDiscount && (
+                                  <span
+                                    className="text-xs font-bold line-through mr-1.5"
+                                    style={{ color: "var(--text-faint)" }}
+                                  >
+                                    {formatCurrency(priceInfo.originalPrice)}
+                                  </span>
+                                )}
+                                <span
+                                  className="font-black text-base"
+                                  style={{ color: "var(--secondary)" }}
+                                >
+                                  {formatCurrency(priceInfo.finalPrice)}
+                                </span>
+                              </div>
+                            );
+                          })()}
                         </div>
                         <p
                           className="text-xs line-clamp-2 mb-3"
@@ -1980,6 +2120,361 @@ export default function AdminDashboard() {
                 ))}
               </div>
             )}
+          </motion.div>
+        )}
+
+        {/* ═══════════════════════════════════════════
+            DISCOUNTS & PROMOS TAB
+           ═══════════════════════════════════════════ */}
+        {activeTab === "promos" && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="space-y-8"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Create Promo Form */}
+              <form
+                onSubmit={handleCreatePromo}
+                className="rounded-[28px] p-6 space-y-4 h-fit"
+                style={{
+                  background: "var(--bg-card)",
+                  border: "1px solid var(--border)",
+                }}
+              >
+                <div>
+                  <span
+                    className="text-[10px] font-extrabold uppercase tracking-widest block mb-1"
+                    style={{ color: "var(--primary)" }}
+                  >
+                    Promo Builder
+                  </span>
+                  <h3
+                    className="text-xl font-black"
+                    style={{ color: "var(--text-heading)" }}
+                  >
+                    Create Discount Code
+                  </h3>
+                </div>
+
+                <div>
+                  <label
+                    className="text-[10px] font-extrabold uppercase tracking-widest block mb-1.5"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Code *
+                  </label>
+                  <input
+                    required
+                    placeholder="e.g. WEEKEND25"
+                    value={promoForm.code}
+                    onChange={(e) =>
+                      setPromoForm({
+                        ...promoForm,
+                        code: e.target.value.toUpperCase(),
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm font-black uppercase outline-none"
+                    style={{
+                      background: "var(--bg-input)",
+                      border: "1px solid var(--border)",
+                      color: "var(--text-heading)",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    className="text-[10px] font-extrabold uppercase tracking-widest block mb-1.5"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    Description *
+                  </label>
+                  <input
+                    required
+                    placeholder="25% OFF weekend pizza feast"
+                    value={promoForm.description}
+                    onChange={(e) =>
+                      setPromoForm({
+                        ...promoForm,
+                        description: e.target.value,
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold outline-none"
+                    style={{
+                      background: "var(--bg-input)",
+                      border: "1px solid var(--border)",
+                      color: "var(--text-heading)",
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      className="text-[10px] font-extrabold uppercase tracking-widest block mb-1.5"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Discount Type
+                    </label>
+                    <select
+                      value={promoForm.type}
+                      onChange={(e) =>
+                        setPromoForm({
+                          ...promoForm,
+                          type: e.target.value as AdminPromo["type"],
+                        })
+                      }
+                      className="w-full px-3 py-2.5 rounded-xl text-xs font-bold outline-none"
+                      style={{
+                        background: "var(--bg-input)",
+                        border: "1px solid var(--border)",
+                        color: "var(--text-heading)",
+                      }}
+                    >
+                      <option value="PERCENT">Percentage (%)</option>
+                      <option value="FIXED">Fixed Amount ($)</option>
+                      <option value="FREE_DELIVERY">Free Delivery</option>
+                    </select>
+                  </div>
+
+                  {promoForm.type !== "FREE_DELIVERY" && (
+                    <div>
+                      <label
+                        className="text-[10px] font-extrabold uppercase tracking-widest block mb-1.5"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        Value ({promoForm.type === "PERCENT" ? "%" : "$"})
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="1"
+                        max={promoForm.type === "PERCENT" ? "90" : "500"}
+                        required
+                        value={promoForm.value}
+                        onChange={(e) =>
+                          setPromoForm({ ...promoForm, value: e.target.value })
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl text-sm font-bold outline-none"
+                        style={{
+                          background: "var(--bg-input)",
+                          border: "1px solid var(--border)",
+                          color: "var(--text-heading)",
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      className="text-[10px] font-extrabold uppercase tracking-widest block mb-1.5"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Min Order ($)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={promoForm.minOrder}
+                      onChange={(e) =>
+                        setPromoForm({ ...promoForm, minOrder: e.target.value })
+                      }
+                      className="w-full px-3 py-2.5 rounded-xl text-sm font-bold outline-none"
+                      style={{
+                        background: "var(--bg-input)",
+                        border: "1px solid var(--border)",
+                        color: "var(--text-heading)",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      className="text-[10px] font-extrabold uppercase tracking-widest block mb-1.5"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Max Cap ($)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="Optional"
+                      value={promoForm.maxDiscount}
+                      onChange={(e) =>
+                        setPromoForm({
+                          ...promoForm,
+                          maxDiscount: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2.5 rounded-xl text-sm font-bold outline-none"
+                      style={{
+                        background: "var(--bg-input)",
+                        border: "1px solid var(--border)",
+                        color: "var(--text-heading)",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={creatingPromo}
+                  className="w-full btn-primary py-3.5 text-xs flex items-center justify-center gap-2"
+                >
+                  {creatingPromo ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" /> Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus size={15} /> Create Promo Code
+                    </>
+                  )}
+                </button>
+              </form>
+
+              {/* Promo Codes List */}
+              <div className="lg:col-span-2 space-y-4">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <h2
+                      className="text-2xl font-black"
+                      style={{ color: "var(--text-heading)" }}
+                    >
+                      Active & Scheduled Promo Cards ({promos.length})
+                    </h2>
+                    <p
+                      className="text-xs font-medium mb-0 mt-1"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Total customer savings issued:{" "}
+                      <strong style={{ color: "var(--secondary)" }}>
+                        {formatCurrency(stats?.totalDiscountsGiven ?? 0)}
+                      </strong>
+                    </p>
+                  </div>
+                </div>
+
+                {promos.length === 0 ? (
+                  <div
+                    className="rounded-[28px] p-12 text-center"
+                    style={{
+                      background: "var(--bg-card)",
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <p
+                      className="text-sm font-bold mb-0"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      No promo codes yet. Create your first discount card on the
+                      left!
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {promos.map((promo) => (
+                      <div
+                        key={promo.id}
+                        className="rounded-[24px] p-5 flex flex-col justify-between gap-4"
+                        style={{
+                          background: "var(--bg-card)",
+                          border: promo.active
+                            ? "1px dashed var(--secondary)"
+                            : "1px solid var(--border)",
+                          opacity: promo.active ? 1 : 0.68,
+                        }}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black tracking-wider text-white"
+                              style={{ background: "var(--primary)" }}
+                            >
+                              <Tag size={12} /> {promo.code}
+                            </span>
+                            <span
+                              className="badge"
+                              style={{
+                                background: promo.active
+                                  ? "rgba(0,141,68,0.12)"
+                                  : "var(--bg-elevated)",
+                                color: promo.active
+                                  ? "var(--secondary)"
+                                  : "var(--text-muted)",
+                              }}
+                            >
+                              {promo.type === "FREE_DELIVERY"
+                                ? "FREE DELIVERY"
+                                : promo.type === "PERCENT"
+                                  ? `${promo.value}% OFF`
+                                  : `${formatCurrency(promo.value)} OFF`}
+                            </span>
+                          </div>
+                          <p
+                            className="text-sm font-bold mb-2"
+                            style={{ color: "var(--text-heading)" }}
+                          >
+                            {promo.description}
+                          </p>
+                          <div
+                            className="flex flex-wrap gap-3 text-[11px] font-semibold"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            <span>
+                              Min order: {formatCurrency(promo.minOrder)}
+                            </span>
+                            {promo.maxDiscount && (
+                              <span>
+                                Cap: {formatCurrency(promo.maxDiscount)}
+                              </span>
+                            )}
+                            <span>Used: {promo.usageCount}×</span>
+                          </div>
+                        </div>
+
+                        <div
+                          className="pt-3 flex items-center justify-between"
+                          style={{ borderTop: "1px solid var(--border)" }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => togglePromoActive(promo)}
+                            className="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer"
+                            style={{
+                              background: "var(--bg-elevated)",
+                              border: "1px solid var(--border)",
+                              color: promo.active
+                                ? "var(--secondary)"
+                                : "var(--text-muted)",
+                            }}
+                          >
+                            {promo.active ? "Active (Pause)" : "Paused (Activate)"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deletePromo(promo)}
+                            className="p-2 rounded-xl cursor-pointer"
+                            style={{
+                              background: "rgba(227,30,36,0.08)",
+                              border: "1px solid rgba(227,30,36,0.22)",
+                              color: "var(--primary)",
+                            }}
+                            title="Delete promo code"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </motion.div>
         )}
       </div>

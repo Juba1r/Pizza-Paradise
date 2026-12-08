@@ -23,7 +23,7 @@ export default function Footer() {
     >
       {/* 1. ULTRA CTA SECTION */}
       <section
-        className="relative w-full border-b pt-24 pb-24 md:pt-40 md:pb-40"
+        className="relative w-full border-b py-20 md:py-28"
         style={{ borderColor: "var(--border)" }}
       >
         <div className="absolute inset-0 opacity-10">
@@ -91,11 +91,11 @@ export default function Footer() {
       </section>
 
       {/* 2. MAIN FOOTER CONTENT - "Industrial Grid" */}
-      <div className="page-container pt-20 md:pt-40 pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 md:gap-24 lg:gap-32">
+      <div className="page-container pt-16 md:pt-24 pb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
           {/* Brand & Narrative (5 Columns) */}
-          <div className="lg:col-span-5 flex flex-col">
-            <Link href="/" className="inline-flex flex-col gap-6 group mb-16">
+          <div className="lg:col-span-5 flex flex-col justify-between">
+            <Link href="/" className="inline-flex flex-col gap-5 group mb-10">
               <div className="flex flex-row items-center gap-3 md:gap-4 group shrink-0">
                 <div className="relative w-10 h-10 md:w-12 md:h-12 rounded-[14px] md:rounded-[18px] overflow-hidden rotate-2 transition-transform group-hover:rotate-0 group-hover:scale-110 shadow-lg border border-border/10 shrink-0 flex items-center justify-center">
                   <Image
@@ -251,15 +251,15 @@ export default function Footer() {
 
         {/* 3. LEGAL & SYSTEM - Full Width Bottom */}
         <div
-          className="mt-20 md:mt-40 pt-16 border-t"
+          className="mt-16 pt-10 border-t"
           style={{ borderColor: "var(--border)" }}
         >
           <div
-            className="flex flex-col md:flex-row items-center justify-between gap-12 text-[9px] font-black uppercase tracking-[0.6em] opacity-50"
+            className="flex flex-col md:flex-row items-center justify-between gap-6 text-[10px] font-black uppercase tracking-[0.25em] opacity-60"
             style={{ color: "var(--text-body)" }}
           >
-            <div className="flex flex-col md:flex-row items-center gap-6 md:gap-12">
-              <p>
+            <div className="flex flex-col md:flex-row items-center gap-4 md:gap-8 text-center md:text-left">
+              <p className="mb-0">
                 © {currentYear} PIZZA PARADISE SYSTEM. ALL RIGHTS RESERVED BY
                 JUBAIR IBN KHALED
               </p>
@@ -267,10 +267,10 @@ export default function Footer() {
                 className="hidden md:block w-px h-4"
                 style={{ background: "var(--border)" }}
               />
-              <p className="text-primary opacity-80">Industrial v4.1</p>
+              <p className="text-primary opacity-90 mb-0">Industrial v4.1</p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-6 md:gap-12 font-bold tracking-widest mt-6 md:mt-0">
+            <div className="flex flex-wrap items-center justify-center gap-6 md:gap-10 font-bold tracking-widest">
               <Link
                 href="#"
                 className="hover:text-primary transition-colors"

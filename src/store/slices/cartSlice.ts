@@ -1,10 +1,13 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { AppliedPromo } from "@/lib/discounts";
 
 export interface CartItem {
   id: string;
   pizzaId: string;
   name: string;
   price: number;
+  originalPrice?: number;
+  discountPercent?: number;
   basePrice: number;
   imageUrl: string;
   quantity: number;
@@ -14,6 +17,7 @@ export interface CartItem {
 
 interface CartState {
   items: CartItem[];
+  promo: AppliedPromo | null;
   isOpen: boolean;
 }
 
@@ -27,13 +31,33 @@ const loadCartFromStorage = (): CartItem[] => {
   }
 };
 
+const loadPromoFromStorage = (): AppliedPromo | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = localStorage.getItem("pizza-paradise-promo");
+    return stored ? JSON.parse(stored) : null;
+  } catch {
+    return null;
+  }
+};
+
 const saveCartToStorage = (items: CartItem[]) => {
   if (typeof window === "undefined") return;
   localStorage.setItem("pizza-paradise-cart", JSON.stringify(items));
 };
 
+const savePromoToStorage = (promo: AppliedPromo | null) => {
+  if (typeof window === "undefined") return;
+  if (promo) {
+    localStorage.setItem("pizza-paradise-promo", JSON.stringify(promo));
+  } else {
+    localStorage.removeItem("pizza-paradise-promo");
+  }
+};
+
 const initialState: CartState = {
   items: [],
+  promo: null,
   isOpen: false,
 };
 
@@ -43,6 +67,7 @@ const cartSlice = createSlice({
   reducers: {
     initCart: (state) => {
       state.items = loadCartFromStorage();
+      state.promo = loadPromoFromStorage();
     },
     addItem: (state, action: PayloadAction<CartItem>) => {
       const existingItem = state.items.find(
@@ -52,6 +77,9 @@ const cartSlice = createSlice({
       );
       if (existingItem) {
         existingItem.quantity += action.payload.quantity;
+        existingItem.price = action.payload.price;
+        existingItem.originalPrice = action.payload.originalPrice;
+        existingItem.discountPercent = action.payload.discountPercent;
       } else {
         state.items.push(action.payload);
       }
@@ -75,9 +103,19 @@ const cartSlice = createSlice({
       }
       saveCartToStorage(state.items);
     },
+    applyPromo: (state, action: PayloadAction<AppliedPromo>) => {
+      state.promo = action.payload;
+      savePromoToStorage(action.payload);
+    },
+    removePromo: (state) => {
+      state.promo = null;
+      savePromoToStorage(null);
+    },
     clearCart: (state) => {
       state.items = [];
+      state.promo = null;
       saveCartToStorage([]);
+      savePromoToStorage(null);
     },
     openCart: (state) => {
       state.isOpen = true;
@@ -96,6 +134,8 @@ export const {
   addItem,
   removeItem,
   updateQuantity,
+  applyPromo,
+  removePromo,
   clearCart,
   openCart,
   closeCart,
@@ -103,6 +143,8 @@ export const {
 } = cartSlice.actions;
 
 export const selectCartItems = (state: { cart: CartState }) => state.cart.items;
+export const selectAppliedPromo = (state: { cart: CartState }) =>
+  state.cart.promo;
 export const selectCartIsOpen = (state: { cart: CartState }) =>
   state.cart.isOpen;
 export const selectCartTotal = (state: { cart: CartState }) =>

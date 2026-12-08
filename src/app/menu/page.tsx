@@ -11,6 +11,8 @@ import {
   Minus,
   ChevronDown,
   Check,
+  Tag,
+  Sparkles,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -25,14 +27,16 @@ import {
   selectActiveCategory,
   selectSearchQuery,
 } from "@/store/slices/uiSlice";
-import { addItem } from "@/store/slices/cartSlice";
+import { addItem, applyPromo } from "@/store/slices/cartSlice";
 import { PizzaCard } from "@/components/menu/PizzaCard";
 import { formatCurrency, calculatePizzaPrice } from "@/lib/utils";
+import { getDiscountedPrice, AppliedPromo } from "@/lib/discounts";
 import toast from "react-hot-toast";
 import Image from "next/image";
 
 const categories = [
   { label: "ALL", value: "ALL" },
+  { label: "🔥 DEALS", value: "DEALS" },
   { label: "SPECIALTY", value: "SPECIALTY" },
   { label: "VEGETARIAN", value: "VEGETARIAN" },
   { label: "NON-VEG", value: "NON_VEG" },
@@ -53,6 +57,7 @@ export default function MenuPage() {
   const [quantity, setQuantity] = useState(1);
   const [sortOption, setSortOption] = useState("POPULAR");
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [promos, setPromos] = useState<AppliedPromo[]>([]);
   const sortRef = useRef<HTMLDivElement>(null);
 
   const sortOptions = [
@@ -91,16 +96,26 @@ export default function MenuPage() {
 
   useEffect(() => {
     dispatch(fetchPizzas());
+    fetch("/api/discounts/promos")
+      .then((r) => r.json())
+      .then((d) => setPromos(d.promos || []))
+      .catch(() => {});
   }, [dispatch]);
 
   const quickAdd = (pizza: MenuPizza, e: React.MouseEvent) => {
     e.stopPropagation();
+    const priceInfo = getDiscountedPrice(
+      pizza.price,
+      pizza.discountPercent ?? 0,
+    );
     dispatch(
       addItem({
         id: `${pizza.id}-MEDIUM`,
         pizzaId: pizza.id,
         name: pizza.name,
-        price: pizza.price,
+        price: priceInfo.finalPrice,
+        originalPrice: priceInfo.originalPrice,
+        discountPercent: priceInfo.discountPercent,
         basePrice: pizza.price,
         size: "MEDIUM",
         quantity: 1,
@@ -108,18 +123,28 @@ export default function MenuPage() {
         toppings: [],
       }),
     );
-    toast.success(`Added ${pizza.name} to cart! 🍕`);
+    toast.success(
+      priceInfo.hasDiscount
+        ? `Added ${pizza.name} (${priceInfo.discountPercent}% OFF) to cart! 🍕`
+        : `Added ${pizza.name} to cart! 🍕`,
+    );
   };
 
   const handleAddToCart = () => {
     if (!selectedPizza) return;
-    const price = calculatePizzaPrice(selectedPizza.price, selectedSize);
+    const sizeBasePrice = calculatePizzaPrice(selectedPizza.price, selectedSize);
+    const priceInfo = getDiscountedPrice(
+      sizeBasePrice,
+      selectedPizza.discountPercent ?? 0,
+    );
     dispatch(
       addItem({
         id: `${selectedPizza.id}-${selectedSize}`,
         pizzaId: selectedPizza.id,
         name: selectedPizza.name,
-        price: price,
+        price: priceInfo.finalPrice,
+        originalPrice: priceInfo.originalPrice,
+        discountPercent: priceInfo.discountPercent,
         basePrice: selectedPizza.price,
         size: selectedSize,
         quantity: quantity,
@@ -154,6 +179,87 @@ export default function MenuPage() {
             mind. Crafted since 1999.
           </p>
         </motion.div>
+
+        {/* Active Discount & Promo Cards Strip */}
+        {promos.length > 0 && (
+          <div className="mb-10">
+            <div className="flex items-center justify-between mb-4 px-2">
+              <span
+                className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2"
+                style={{ color: "var(--primary)" }}
+              >
+                <Sparkles size={15} /> Active Deals & Promo Codes (Click to Save)
+              </span>
+              <button
+                type="button"
+                onClick={() => dispatch(setActiveCategory("DEALS"))}
+                className="text-xs font-extrabold uppercase tracking-wider cursor-pointer"
+                style={{ color: "var(--secondary)" }}
+              >
+                View Discounted Pizzas →
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {promos.slice(0, 4).map((promo) => (
+                <motion.button
+                  key={promo.code}
+                  type="button"
+                  whileHover={{ y: -4, scale: 1.01 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    dispatch(applyPromo(promo));
+                    navigator.clipboard?.writeText(promo.code).catch(() => {});
+                    toast.success(
+                      `Promo ${promo.code} saved to your cart & copied!`,
+                    );
+                  }}
+                  className="text-left p-5 rounded-[24px] transition-all cursor-pointer relative overflow-hidden"
+                  style={{
+                    background: "var(--bg-card)",
+                    border: "1px dashed var(--primary)",
+                    boxShadow: "var(--shadow-sm)",
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black tracking-wider text-white"
+                      style={{ background: "var(--primary)" }}
+                    >
+                      <Tag size={12} /> {promo.code}
+                    </span>
+                    <span
+                      className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg"
+                      style={{
+                        background: "rgba(0,141,68,0.12)",
+                        color: "var(--secondary)",
+                      }}
+                    >
+                      {promo.type === "FREE_DELIVERY"
+                        ? "FREE DELIVERY"
+                        : promo.type === "PERCENT"
+                          ? `${promo.value}% OFF`
+                          : `$${promo.value.toFixed(0)} OFF`}
+                    </span>
+                  </div>
+                  <p
+                    className="text-xs font-bold mb-1"
+                    style={{ color: "var(--text-heading)" }}
+                  >
+                    {promo.description}
+                  </p>
+                  <span
+                    className="text-[10px] font-extrabold uppercase tracking-wider"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {promo.minOrder > 0
+                      ? `Min order $${promo.minOrder.toFixed(0)} · Click to apply`
+                      : "No minimum · Click to apply"}
+                  </span>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Filters */}
         <div className="relative z-40 mb-16 sm:mb-24 px-6 py-8 sm:px-10 sm:py-10 rounded-[30px] sm:rounded-[40px] border border-border bg-elevated/50 backdrop-blur-sm overflow-visible">
@@ -377,10 +483,18 @@ export default function MenuPage() {
 
               <div className="lg:w-1/2 p-6 sm:p-10 lg:p-20 flex flex-col justify-between gap-8 lg:gap-12">
                 <div>
-                  <div className="flex items-center gap-4 mb-8">
+                  <div className="flex items-center gap-4 mb-8 flex-wrap">
                     <span className="badge badge-red uppercase tracking-widest text-[11px]">
                       Best Choice
                     </span>
+                    {(selectedPizza.discountPercent ?? 0) > 0 && (
+                      <span
+                        className="badge uppercase tracking-widest text-[11px] text-white"
+                        style={{ background: "var(--secondary)" }}
+                      >
+                        🔥 {selectedPizza.discountPercent}% OFF DEAL
+                      </span>
+                    )}
                     <div className="flex items-center gap-2 py-2 px-4 rounded-xl bg-elevated font-black text-sm">
                       <Star
                         size={16}
@@ -452,14 +566,46 @@ export default function MenuPage() {
                       <Plus size={20} className="sm:w-6 sm:h-6" />
                     </button>
                   </div>
-                  <div
-                    className="text-right text-3xl sm:text-4xl lg:text-5xl font-black text-primary"
-                    style={{ fontFamily: "'Inter', sans-serif" }}
-                  >
-                    {formatCurrency(
-                      calculatePizzaPrice(selectedPizza.price, selectedSize) *
-                        quantity,
-                    )}
+                  <div className="text-right">
+                    {(() => {
+                      const sizePrice = calculatePizzaPrice(
+                        selectedPizza.price,
+                        selectedSize,
+                      );
+                      const info = getDiscountedPrice(
+                        sizePrice,
+                        selectedPizza.discountPercent ?? 0,
+                      );
+                      return (
+                        <>
+                          {info.hasDiscount && (
+                            <div className="flex items-center justify-end gap-2 mb-1">
+                              <span
+                                className="text-base font-bold line-through"
+                                style={{ color: "var(--text-faint)" }}
+                              >
+                                {formatCurrency(info.originalPrice * quantity)}
+                              </span>
+                              <span
+                                className="text-[11px] font-black px-2.5 py-0.5 rounded-full"
+                                style={{
+                                  background: "rgba(0,141,68,0.12)",
+                                  color: "var(--secondary)",
+                                }}
+                              >
+                                Save {formatCurrency(info.savings * quantity)}
+                              </span>
+                            </div>
+                          )}
+                          <div
+                            className="text-3xl sm:text-4xl lg:text-5xl font-black text-primary"
+                            style={{ fontFamily: "'Inter', sans-serif" }}
+                          >
+                            {formatCurrency(info.finalPrice * quantity)}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 

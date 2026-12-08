@@ -15,6 +15,8 @@ export interface AdminStatsData {
   succeededPaymentsCount: number;
   pendingPaymentsCount: number;
   failedPaymentsCount: number;
+  totalDiscountsGiven?: number;
+  activePromosCount?: number;
 }
 
 export interface RevenueChartPoint {
@@ -29,6 +31,7 @@ export interface AdminPizza {
   name: string;
   description: string;
   price: number;
+  discountPercent?: number;
   category:
     | "VEGETARIAN"
     | "NON_VEG"
@@ -86,6 +89,8 @@ export interface AdminOrder {
   subtotal: number;
   deliveryFee: number;
   tax: number;
+  discount?: number;
+  promoCode?: string | null;
   notes?: string | null;
   estimatedTime: number;
   createdAt: string;
@@ -109,5 +114,18 @@ export interface PaymentSummary {
   pendingCount: number;
   refundedAmount: number;
   failedCount: number;
+}
+
+export interface AdminPromo {
+  id: string;
+  code: string;
+  description: string;
+  type: "PERCENT" | "FIXED" | "FREE_DELIVERY";
+  value: number;
+  minOrder: number;
+  maxDiscount?: number | null;
+  active: boolean;
+  usageCount: number;
+  createdAt: string;
 }
 

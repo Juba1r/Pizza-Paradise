@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Loader2, Flame, Clock, Sparkles, Check } from "lucide-react";
+import { X, Loader2, Flame, Clock, Sparkles, Check, Tag } from "lucide-react";
 import Image from "next/image";
 import toast from "react-hot-toast";
 import { AdminPizza } from "./types";
+import { getDiscountedPrice } from "@/lib/discounts";
+import { formatCurrency } from "@/lib/utils";
 
 const CATEGORIES = [
   { label: "Specialty Pizza", value: "SPECIALTY" },
@@ -72,6 +74,7 @@ export function MenuItemModal({
     name: "",
     description: "",
     price: "",
+    discountPercent: "0",
     category: "SPECIALTY",
     imageUrl: "/images/pizzas/default.jpg",
     prepTime: "15",
@@ -88,6 +91,7 @@ export function MenuItemModal({
         name: item.name,
         description: item.description,
         price: String(item.price),
+        discountPercent: String(item.discountPercent ?? 0),
         category: item.category,
         imageUrl: item.imageUrl || "/images/pizzas/default.jpg",
         prepTime: String(item.prepTime || 15),
@@ -102,6 +106,7 @@ export function MenuItemModal({
         name: "",
         description: "",
         price: "",
+        discountPercent: "0",
         category: "SPECIALTY",
         imageUrl: "/images/pizzas/default.jpg",
         prepTime: "15",
@@ -128,6 +133,10 @@ export function MenuItemModal({
         name: form.name.trim(),
         description: form.description.trim(),
         price: numericPrice,
+        discountPercent: Math.min(
+          90,
+          Math.max(0, parseFloat(form.discountPercent) || 0),
+        ),
         category: form.category,
         imageUrl: form.imageUrl.trim() || "/images/pizzas/default.jpg",
         prepTime: parseInt(form.prepTime, 10) || 15,
@@ -257,6 +266,103 @@ export function MenuItemModal({
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                   />
+                </div>
+              </div>
+
+              {/* Item Discount & Live Estimation Preview */}
+              <div
+                className="p-4 rounded-2xl space-y-3"
+                style={{
+                  background: "var(--bg-elevated)",
+                  border: "1px solid var(--border)",
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <label
+                      className="text-[10px] font-extrabold uppercase tracking-widest flex items-center gap-1.5 mb-1"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      <Tag size={11} style={{ color: "var(--primary)" }} /> Item
+                      Discount (%)
+                    </label>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {[0, 10, 15, 20, 25].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() =>
+                            setForm({ ...form, discountPercent: String(pct) })
+                          }
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer"
+                          style={
+                            Number(form.discountPercent) === pct
+                              ? { background: "var(--primary)", color: "white" }
+                              : {
+                                  background: "var(--bg-card)",
+                                  border: "1px solid var(--border)",
+                                  color: "var(--text-heading)",
+                                }
+                          }
+                        >
+                          {pct === 0 ? "None" : `${pct}%`}
+                        </button>
+                      ))}
+                      <input
+                        type="number"
+                        min="0"
+                        max="90"
+                        step="1"
+                        style={{
+                          ...inputStyle,
+                          width: "80px",
+                          padding: "6px 10px",
+                        }}
+                        value={form.discountPercent}
+                        onChange={(e) =>
+                          setForm({ ...form, discountPercent: e.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+                  {(() => {
+                    const p = parseFloat(form.price) || 0;
+                    const d = parseFloat(form.discountPercent) || 0;
+                    const info = getDiscountedPrice(p, d);
+                    return (
+                      <div className="text-right">
+                        <span
+                          className="text-[10px] font-extrabold uppercase tracking-widest block"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Estimated Sale Price
+                        </span>
+                        {info.hasDiscount ? (
+                          <div className="flex items-baseline gap-2 justify-end">
+                            <span
+                              className="text-xs font-bold line-through"
+                              style={{ color: "var(--text-faint)" }}
+                            >
+                              {formatCurrency(info.originalPrice)}
+                            </span>
+                            <span
+                              className="text-lg font-black"
+                              style={{ color: "var(--secondary)" }}
+                            >
+                              {formatCurrency(info.finalPrice)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span
+                            className="text-lg font-black"
+                            style={{ color: "var(--text-heading)" }}
+                          >
+                            {formatCurrency(p)}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 

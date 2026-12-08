@@ -10,101 +10,95 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import ScrollSequence from "@/components/animations/ScrollSequence";
+import HomepageDealsSection from "@/components/home/HomepageDealsSection";
 
 export default function HomePage() {
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-body)" }}>
       {/* Apple-Style Sticky Hero Section */}
-      <section className="relative h-[200vh]">
-        {/* Absolute premium background gradient tailored for the 3D pizza frame */}
-        <div className="absolute inset-0 pointer-events-none -z-20 bg-[radial-gradient(circle_at_70%_50%,_rgba(20,10,5,1)_0%,_rgba(0,0,0,0)_60%)] opacity-80" />
-        {/* Sticky wrapper pinning the hero to the viewport while scroll logic runs */}
-        <div className="sticky top-0 w-full h-[100dvh] lg:h-screen flex flex-col overflow-hidden pt-24 sm:pt-32 lg:pt-40 pb-6 lg:pb-10">
-          {/* Dedicated Navbar Spacer to ensure content starts AFTER navbar */}
-          <div className="h-24 md:h-32 lg:h-48 w-full flex-shrink-0" />
+      <section className="relative min-h-[160vh] lg:h-[180vh]">
+        {/* Ambient radial backdrop */}
+        <div className="absolute inset-0 pointer-events-none -z-20 bg-[radial-gradient(circle_at_70%_50%,_rgba(20,10,5,0.22)_0%,_rgba(0,0,0,0)_60%)]" />
 
-          <div className="page-container flex flex-col lg:flex-row items-center justify-between gap-4 sm:gap-6 lg:gap-20 w-full flex-1">
+        {/* Sticky Hero Viewport */}
+        <div className="sticky top-0 w-full min-h-[100dvh] flex items-center overflow-hidden pt-28 pb-12 lg:pt-32 lg:pb-16">
+          <div className="page-container grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12 w-full">
             <motion.div
-              initial={{ opacity: 0, x: -50 }}
+              initial={{ opacity: 0, x: -40 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-              className="flex-1 text-center lg:text-left z-10"
+              className="lg:col-span-6 text-center lg:text-left z-10 flex flex-col items-center lg:items-start"
             >
-              <h1 className="text-[40px] sm:text-6xl md:text-8xl lg:text-[110px] font-[950] leading-[0.9] mb-4 sm:mb-6 lg:mb-8 tracking-tight md:tracking-tighter shrink-0">
-                CRAFTED
-                <br />
-                <span className="text-primary italic">BY HEART.</span>
-              </h1>
-
               <div
-                className="inline-flex items-center justify-center gap-3 px-6 py-2.5 rounded-full mb-6 sm:mb-10 lg:mb-14 shadow-md w-fit lg:mx-0"
+                className="inline-flex items-center justify-center gap-2.5 px-5 py-2 rounded-full mb-6 shadow-sm"
                 style={{
                   background: "var(--bg-elevated)",
                   border: "1px solid var(--border)",
                 }}
               >
-                <span className="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full bg-primary animate-pulse flex-shrink-0" />
-                <span className="text-[9px] md:text-[12px] font-black tracking-[0.2em] md:tracking-[0.3em] uppercase opacity-80 pt-0.5">
+                <span className="w-2 h-2 rounded-full bg-primary animate-pulse shrink-0" />
+                <span className="text-[10px] md:text-[11px] font-black tracking-[0.2em] uppercase opacity-80">
                   Fitzrovia&apos;s Legendary Pizzeria
                 </span>
               </div>
 
-              <div className="max-w-xl mx-auto lg:mx-0 space-y-4 sm:space-y-12 mb-8 sm:mb-20">
-                <p className="text-base sm:text-lg md:text-2xl lg:text-3xl font-medium leading-[1.4] opacity-70 italic font-serif">
-                  &ldquo;The People&apos;s Pizzeria. Serving fresh, handmade pizza to
-                  Londoners since 1999.&rdquo;
-                </p>
+              <h1 className="text-4xl sm:text-6xl lg:text-7xl xl:text-[84px] font-[950] leading-[0.95] mb-6 tracking-tight shrink-0">
+                CRAFTED
+                <br />
+                <span className="text-primary italic">BY HEART.</span>
+              </h1>
 
-                <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-6 justify-center lg:justify-start">
-                  <Link href="/menu" className="w-full sm:w-auto">
-                    <motion.button
-                      whileHover={{ scale: 1.05, y: -5 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="btn-primary w-full sm:w-auto text-base sm:text-lg md:text-xl py-4 sm:py-6 md:px-12 md:py-8"
-                    >
-                      ORDER NOW{" "}
-                      <ArrowRight
-                        size={20}
-                        className="ml-2 sm:ml-3 inline md:w-[24px] md:h-[24px]"
-                      />
-                    </motion.button>
-                  </Link>
-                  <Link href="/about" className="w-full sm:w-auto">
-                    <motion.button
-                      whileHover={{ scale: 1.05, y: -5 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="btn-primary w-full sm:w-auto text-base sm:text-lg md:text-xl py-4 sm:py-6 md:px-12 md:py-8"
-                      style={{
-                        background: "transparent",
-                        color: "var(--text-heading)",
-                        borderColor: "var(--border)",
-                      }}
-                    >
-                      OUR STORY{" "}
-                      <ArrowRight
-                        size={20}
-                        className="ml-2 sm:ml-3 inline opacity-100 md:w-[24px] md:h-[24px]"
-                      />
-                    </motion.button>
-                  </Link>
-                </div>
+              <p className="text-base sm:text-lg md:text-xl font-medium leading-relaxed opacity-75 italic font-serif max-w-lg mb-8">
+                &ldquo;The People&apos;s Pizzeria. Serving fresh, handmade pizza
+                to Londoners since 1999.&rdquo;
+              </p>
+
+              <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center lg:justify-start w-full sm:w-auto mb-10">
+                <Link href="/menu" className="w-full sm:w-auto">
+                  <motion.button
+                    whileHover={{ scale: 1.04, y: -3 }}
+                    whileTap={{ scale: 0.96 }}
+                    className="btn-primary w-full sm:w-auto text-sm md:text-base px-8 py-4 md:px-10 md:py-5"
+                  >
+                    ORDER NOW
+                    <ArrowRight size={18} className="inline" />
+                  </motion.button>
+                </Link>
+                <Link href="/about" className="w-full sm:w-auto">
+                  <motion.button
+                    whileHover={{ scale: 1.04, y: -3 }}
+                    whileTap={{ scale: 0.96 }}
+                    className="btn-primary w-full sm:w-auto text-sm md:text-base px-8 py-4 md:px-10 md:py-5"
+                    style={{
+                      background: "transparent",
+                      color: "var(--text-heading)",
+                      borderColor: "var(--border)",
+                    }}
+                  >
+                    OUR STORY
+                    <ArrowRight size={18} className="inline" />
+                  </motion.button>
+                </Link>
               </div>
 
               <div
-                className="hidden lg:grid grid-cols-2 md:grid-cols-4 gap-4 lg:gap-12 pt-10 lg:pt-20"
+                className="hidden sm:grid grid-cols-4 gap-6 lg:gap-8 pt-6 w-full max-w-xl"
                 style={{ borderTop: "1px solid var(--border)" }}
               >
                 {[
                   ["30 Min", "DELIVERY"],
                   ["4.9★", "RATING"],
                   ["Stone", "BAKED"],
-                  ["Premium", "QUALITY"],
+                  ["20% Off", "DEALS"],
                 ].map(([val, label]) => (
-                  <div key={label} className="group">
-                    <p className="text-4xl font-black mb-2 group-hover:text-primary transition-colors underline decoration-border underline-offset-8 decoration-4">
+                  <div key={label} className="group text-center lg:text-left">
+                    <p
+                      className="text-xl lg:text-2xl font-black mb-1 group-hover:text-primary transition-colors"
+                      style={{ color: "var(--text-heading)" }}
+                    >
                       {val}
                     </p>
-                    <p className="text-[12px] font-extrabold tracking-[0.4em] uppercase opacity-40">
+                    <p className="text-[10px] font-extrabold tracking-[0.25em] uppercase opacity-50 mb-0">
                       {label}
                     </p>
                   </div>
@@ -113,13 +107,12 @@ export default function HomePage() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.85 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
-              className="flex-1 relative w-full flex justify-center mt-8 sm:mt-2 lg:mt-0 min-h-[300px] sm:min-h-[400px] lg:min-h-0"
+              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-6 relative w-full flex items-center justify-center"
             >
-              {/* 3D Interpolated Component (Apple Style Scroll) */}
-              <div className="relative w-full h-[40vh] sm:h-[45vh] lg:h-auto aspect-square scale-[1.4] sm:scale-125 lg:scale-125 transform lg:translate-x-12 translate-y-4 sm:translate-y-0">
+              <div className="relative w-full max-w-[340px] sm:max-w-[440px] lg:max-w-[540px] aspect-square mx-auto">
                 <ScrollSequence
                   frameCount={240}
                   imagePrefix="/images/pizza-transition/ezgif-frame-"
@@ -130,81 +123,73 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Animated Deals, Discounted Pizzas & Savings Estimator */}
+      <HomepageDealsSection />
+
       {/* About Section - ICCO Style */}
       <section
         className="section-padding overflow-hidden"
         style={{ background: "var(--bg-elevated)" }}
       >
         <div className="page-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-32 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
-              className="lg:col-span-5 relative shadow-[0_40px_80px_rgba(0,0,0,0.5)] overflow-hidden rounded-[30px] md:rounded-[50px] lg:rounded-[70px]"
+              className="lg:col-span-5 relative shadow-2xl overflow-hidden rounded-[32px] md:rounded-[48px] p-8 sm:p-12"
               style={{
-                background: "rgba(255,255,255,0.03)",
-                backdropFilter: "blur(30px)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                padding: "clamp(24px, 5vw, 60px) clamp(20px, 4vw, 40px)",
+                background: "var(--bg-card)",
+                border: "1px solid var(--border)",
               }}
             >
-              {/* Ornamental Industrial Numbers */}
-              <div className="absolute -top-4 -right-4 text-[80px] md:text-[120px] font-black opacity-[0.03] pointer-events-none select-none italic leading-none">
-                01
-              </div>
-
-              <div className="flex flex-col items-center text-center gap-3 md:gap-6 lg:gap-8 relative z-10 w-full">
+              <div className="flex flex-col items-center text-center gap-5 relative z-10 w-full">
                 <div className="flex flex-col items-center gap-2">
                   <div className="w-8 h-1 bg-primary mb-1 rounded-full" />
-                  <span className="section-tag w-fit text-[10px] md:text-sm tracking-[0.3em] font-black uppercase py-1 px-3">
+                  <span className="section-tag w-fit text-[10px] md:text-xs tracking-[0.3em] font-black uppercase py-1 px-3 mb-0">
                     ESTABLISHMENT
                   </span>
                 </div>
 
-                <h2 className="text-[24px] sm:text-4xl md:text-5xl lg:text-7xl font-[1000] leading-[1.0] tracking-tighter uppercase italic break-words flex flex-col items-center">
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-[1000] leading-[1.0] tracking-tighter uppercase italic flex flex-col items-center">
                   THE PEOPLE&apos;S
                   <span className="text-primary NOT-italic block">
                     PIZZERIA
                   </span>
                 </h2>
 
-                <div className="w-[50%] h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent my-1" />
+                <div className="w-[50%] h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 
-                <div className="space-y-3 md:space-y-6 mb-4 md:mb-8">
-                  <p className="text-base sm:text-lg md:text-xl lg:text-2xl font-black leading-tight tracking-tight opacity-90 italic">
-                    &ldquo;London&apos;s original stone-baked spot. Crafted with soul
-                    in Fitzrovia since 1999.&rdquo;
+                <div className="space-y-4">
+                  <p className="text-base sm:text-lg font-black leading-snug tracking-tight opacity-90 italic">
+                    &ldquo;London&apos;s original stone-baked spot. Crafted with
+                    soul in Fitzrovia since 1999.&rdquo;
                   </p>
-                  <p className="text-xs sm:text-base md:text-lg leading-relaxed opacity-60 max-w-2xl font-medium">
+                  <p className="text-sm sm:text-base leading-relaxed opacity-70 font-medium">
                     Today, our family has grown, but our values remain the same.
                     Fresh dough made daily, the finest ingredients, and an open
                     kitchen where you can watch the magic happen.
                   </p>
                 </div>
 
-                <Link href="/about">
+                <Link href="/about" className="pt-2">
                   <motion.button
-                    whileHover={{ scale: 1.05, y: -5 }}
+                    whileHover={{ scale: 1.05, y: -3 }}
                     whileTap={{ scale: 0.95 }}
-                    className="btn-primary w-full sm:w-auto text-base sm:text-lg md:text-xl py-4 sm:py-6 md:px-12 md:py-8"
+                    className="btn-primary text-sm px-8 py-4"
                   >
-                    EXPLORE OUR STORY{" "}
-                    <ArrowRight
-                      size={20}
-                      className="ml-2 sm:ml-3 inline md:w-[24px] md:h-[24px]"
-                    />
+                    EXPLORE OUR STORY <ArrowRight size={18} className="inline" />
                   </motion.button>
                 </Link>
               </div>
             </motion.div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-10 mt-8 lg:mt-0 pb-16 lg:pb-0">
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
               <motion.div
-                initial={{ opacity: 0, y: 50 }}
+                initial={{ opacity: 0, y: 40 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                className="aspect-[4/3] sm:aspect-[3/4] rounded-[30px] sm:rounded-[50px] overflow-hidden relative shadow-[0_20px_40px_rgba(0,0,0,0.3)]"
+                className="aspect-[4/3] sm:aspect-[4/5] rounded-[32px] overflow-hidden relative shadow-xl"
               >
                 <Image
                   src="/images/pizzas/artisan-bakery.jpg"
@@ -214,11 +199,11 @@ export default function HomePage() {
                 />
               </motion.div>
               <motion.div
-                initial={{ opacity: 0, y: 50 }}
+                initial={{ opacity: 0, y: 40 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: 0.2 }}
-                className="aspect-[4/3] sm:aspect-[3/4] rounded-[30px] sm:rounded-[50px] overflow-hidden relative shadow-[0_20px_40px_rgba(0,0,0,0.3)] sm:translate-y-24"
+                transition={{ delay: 0.15 }}
+                className="aspect-[4/3] sm:aspect-[4/5] rounded-[32px] overflow-hidden relative shadow-xl sm:translate-y-10"
               >
                 <Image
                   src="/images/pizzas/fresh-prep.jpg"
@@ -235,24 +220,24 @@ export default function HomePage() {
       {/* Locations Section - ICCO Landmarks */}
       <section className="section-padding">
         <div className="page-container">
-          <div className="text-center mb-32">
+          <div className="text-center mb-16 lg:mb-20">
             <motion.span
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
-              className="section-tag mb-8"
+              className="section-tag mb-4"
             >
               OUR REALM
             </motion.span>
-            <h2 className="text-[36px] sm:text-5xl md:text-6xl lg:text-8xl font-[950] tracking-tighter uppercase italic leading-[0.9]">
-              WHERE TO <span className="text-primary NOT-italic">FiND US</span>
+            <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-[950] tracking-tighter uppercase italic leading-[0.95]">
+              WHERE TO <span className="text-primary NOT-italic">FIND US</span>
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-16">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {[
               {
-                name: "FiTZROViA",
+                name: "FITZROVIA",
                 address: "46 Goodge Street, London",
                 hours: "SUN-WED: 10AM-11PM",
                 image: "/images/pizzas/fitzrovia.jpg",
@@ -260,7 +245,7 @@ export default function HomePage() {
               {
                 name: "SOHO",
                 address: "23-24 Greek Street, London",
-                hours: "OPEN UNTİL 3:30AM (FRI-SAT)",
+                hours: "OPEN UNTIL 3:30AM (FRI-SAT)",
                 image: "/images/pizzas/soho.jpg",
               },
               {
@@ -276,123 +261,131 @@ export default function HomePage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                whileHover={{ y: -20 }}
-                className="group relative flex flex-col items-center bg-elevated border border-border rounded-[60px] overflow-hidden shadow-xl"
-                style={{ paddingBottom: "60px" }}
+                whileHover={{ y: -10 }}
+                className="group relative flex flex-col justify-between bg-elevated border border-border rounded-[36px] overflow-hidden shadow-xl pb-8"
               >
-                <div className="relative w-full h-[250px] sm:h-[300px] lg:h-[400px] mb-6 sm:mb-8 overflow-hidden rounded-t-[40px] -mt-16 bg-black">
-                  <Image
-                    src={loc.image}
-                    alt={loc.name}
-                    fill
-                    className="object-cover group-hover:scale-110 transition-transform duration-1000"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-
-                <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black mt-4 sm:mt-8 mb-4 sm:mb-6 uppercase tracking-tighter">
-                  {loc.name}
-                </h3>
-                <div className="flex flex-col items-center gap-3 sm:gap-4 opacity-70 mb-8 sm:mb-12">
-                  <div className="flex items-center gap-2 sm:gap-3 text-sm sm:text-base lg:text-lg font-bold text-center px-4">
-                    <MapPin
-                      size={18}
-                      className="text-primary shrink-0 md:w-[22px]"
-                    />{" "}
-                    {loc.address}
+                <div className="w-full">
+                  <div className="relative w-full h-64 sm:h-72 overflow-hidden bg-black">
+                    <Image
+                      src={loc.image}
+                      alt={loc.name}
+                      fill
+                      className="object-cover group-hover:scale-110 transition-transform duration-1000"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
-                  <div className="flex items-center gap-2 sm:gap-3 text-sm sm:text-base lg:text-lg font-bold text-center px-4">
-                    <Clock
-                      size={18}
-                      className="text-secondary shrink-0 md:w-[20px]"
-                    />{" "}
-                    {loc.hours}
+
+                  <div className="px-6 pt-7 text-center">
+                    <h3 className="text-2xl sm:text-3xl font-black mb-4 uppercase tracking-tighter">
+                      {loc.name}
+                    </h3>
+                    <div className="flex flex-col items-center gap-2.5 opacity-80 mb-6">
+                      <div className="flex items-center gap-2 text-sm font-bold text-center">
+                        <MapPin size={16} className="text-primary shrink-0" />
+                        <span>{loc.address}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm font-bold text-center">
+                        <Clock size={16} className="text-secondary shrink-0" />
+                        <span>{loc.hours}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  className="bg-primary text-white p-6 rounded-3xl shadow-2xl"
-                >
-                  <ArrowRight size={24} />
-                </motion.button>
+                <div className="flex justify-center">
+                  <Link href="/locations">
+                    <motion.button
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="bg-primary text-white p-4 rounded-2xl shadow-lg cursor-pointer"
+                      aria-label={`View ${loc.name} location`}
+                    >
+                      <ArrowRight size={22} />
+                    </motion.button>
+                  </Link>
+                </div>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Newsletter / Social Feed - The Black Card Section */}
-      <section
-        className="section-padding mx-4 my-8 sm:m-10 rounded-[40px] sm:rounded-[80px] overflow-hidden relative"
-        style={{
-          background: "var(--bg-elevated)",
-          border: "1px solid var(--border)",
-        }}
-      >
-        <div className="absolute top-0 right-0 w-[50%] h-full bg-primary/10 blur-[150px] -z-0" />
+      {/* Newsletter / Social Feed */}
+      <section className="pb-20">
+        <div
+          className="page-container rounded-[36px] sm:rounded-[56px] overflow-hidden relative py-14 sm:py-20 px-6 sm:px-14"
+          style={{
+            background: "var(--bg-elevated)",
+            border: "1px solid var(--border)",
+          }}
+        >
+          <div className="absolute top-0 right-0 w-[50%] h-full bg-primary/10 blur-[150px] pointer-events-none" />
 
-        <div className="page-container grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-32 items-center relative z-10 px-4 sm:px-0">
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-          >
-            <span className="section-tag !text-white !bg-primary border border-white/20 mb-10">
-              LEGENDARY VIBES
-            </span>
-            <h2
-              className="text-[32px] sm:text-5xl md:text-6xl lg:text-8xl font-[950] mb-6 sm:mb-10 lg:mb-12 leading-[0.85] tracking-tighter uppercase italic"
-              style={{ color: "var(--text-heading)" }}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center relative z-10">
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
             >
-              JOIN THE
-              <br />
-              <span className="text-primary NOT-italic underline decoration-border/20 decoration-4 underline-offset-[10px] md:underline-offset-[20px]">
-                FAMiLY
+              <span className="section-tag !text-white !bg-primary border border-white/20 mb-6">
+                LEGENDARY VIBES
               </span>
-            </h2>
-            <p
-              className="text-base sm:text-xl lg:text-2xl opacity-60 mb-10 sm:mb-16 leading-relaxed max-w-lg"
-              style={{ color: "var(--text-body)" }}
-            >
-              Follow our journey and tag us in your slices. We feature the best
-              community shots weekly.
-            </p>
-            <div className="flex gap-8">
-              {[Instagram, Facebook].map((Icon, idx) => (
-                <motion.button
-                  key={idx}
-                  whileHover={{ scale: 1.1, backgroundColor: "var(--primary)" }}
-                  className="w-20 h-20 rounded-3xl flex items-center justify-center bg-elevated transition-all border border-border shadow-2xl backdrop-blur-xl"
-                  style={{ color: "var(--text-heading)" }}
-                >
-                  <Icon size={32} />
-                </motion.button>
-              ))}
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            className="relative aspect-square rounded-[60px] overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.8)] border-[1px] border-white/10"
-          >
-            <Image
-              src="/images/pizzas/social-wall.jpg"
-              alt="Social Feed"
-              fill
-              className="object-cover opacity-80 hover:opacity-100 transition-opacity duration-700"
-            />
-            <div className="absolute inset-x-4 sm:inset-x-8 bottom-4 sm:bottom-8 p-6 sm:p-12 bg-black/90 backdrop-blur-2xl rounded-[30px] sm:rounded-[40px] border border-white/10 z-20">
-              <span className="text-xl sm:text-2xl md:text-3xl font-[950] italic tracking-tighter block mb-1 sm:mb-2 uppercase text-white leading-tight break-words">
-                #THEPEOPLESPiZZERiA
-              </span>
-              <p className="text-white/40 font-black uppercase tracking-[0.2em] sm:tracking-[0.3em] text-[8px] sm:text-[10px]">
-                FEATURED POST BY @PARADISE_LOVER
+              <h2
+                className="text-4xl sm:text-5xl lg:text-7xl font-[950] mb-6 leading-[0.9] tracking-tighter uppercase italic"
+                style={{ color: "var(--text-heading)" }}
+              >
+                JOIN THE
+                <br />
+                <span className="text-primary NOT-italic underline decoration-border/30 decoration-4 underline-offset-[10px]">
+                  FAMILY
+                </span>
+              </h2>
+              <p
+                className="text-base sm:text-lg opacity-70 mb-8 leading-relaxed max-w-md"
+                style={{ color: "var(--text-body)" }}
+              >
+                Follow our journey and tag us in your slices. We feature the
+                best community shots weekly.
               </p>
-            </div>
-          </motion.div>
+              <div className="flex gap-5">
+                {[Instagram, Facebook].map((Icon, idx) => (
+                  <motion.button
+                    key={idx}
+                    whileHover={{
+                      scale: 1.08,
+                      backgroundColor: "var(--primary)",
+                    }}
+                    className="w-16 h-16 rounded-2xl flex items-center justify-center bg-card transition-all border border-border shadow-md cursor-pointer"
+                    style={{ color: "var(--text-heading)" }}
+                  >
+                    <Icon size={26} />
+                  </motion.button>
+                ))}
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              className="relative aspect-square max-w-[480px] w-full mx-auto rounded-[40px] overflow-hidden shadow-2xl border border-white/10"
+            >
+              <Image
+                src="/images/pizzas/social-wall.jpg"
+                alt="Social Feed"
+                fill
+                className="object-cover opacity-85 hover:opacity-100 transition-opacity duration-700"
+              />
+              <div className="absolute inset-x-4 sm:inset-x-6 bottom-4 sm:bottom-6 p-5 sm:p-8 bg-black/85 backdrop-blur-2xl rounded-[24px] sm:rounded-[32px] border border-white/10 z-20">
+                <span className="text-lg sm:text-2xl font-[950] italic tracking-tighter block mb-1 uppercase text-white leading-tight break-words">
+                  #THEPEOPLESPIZZERIA
+                </span>
+                <p className="text-white/50 font-black uppercase tracking-[0.2em] text-[9px] sm:text-[10px] mb-0">
+                  FEATURED POST BY @PARADISE_LOVER
+                </p>
+              </div>
+            </motion.div>
+          </div>
         </div>
       </section>
     </div>

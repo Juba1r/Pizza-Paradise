@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { calculatePromoDiscount, AppliedPromo } from "@/lib/discounts";
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,6 +17,8 @@ export async function POST(request: NextRequest) {
       notes,
       paymentConfirmed,
       paymentMethod,
+      promoCode,
+      itemDiscountSavings,
     } = body;
 
     if (!items || items.length === 0) {
@@ -23,14 +26,59 @@ export async function POST(request: NextRequest) {
     }
 
     // Calculate totals
-    const subtotal = items.reduce(
-      (sum: number, item: { price: number; quantity: number }) =>
-        sum + item.price * item.quantity,
-      0,
-    );
-    const deliveryFee = 3.99;
-    const tax = subtotal * 0.08;
-    const total = subtotal + deliveryFee + tax;
+    const subtotal = +items
+      .reduce(
+        (sum: number, item: { price: number; quantity: number }) =>
+          sum + item.price * item.quantity,
+        0,
+      )
+      .toFixed(2);
+
+    const baseDeliveryFee = 3.99;
+    let appliedPromoCode: string | null = null;
+    let promoDiscount = 0;
+    let deliveryFee = baseDeliveryFee;
+    let deliverySavings = 0;
+
+    if (typeof promoCode === "string" && promoCode.trim()) {
+      const normalizedCode = promoCode.trim().toUpperCase();
+      const promo = await prisma.promoCode.findUnique({
+        where: { code: normalizedCode },
+      });
+      if (promo && promo.active) {
+        const applied: AppliedPromo = {
+          id: promo.id,
+          code: promo.code,
+          description: promo.description,
+          type: promo.type,
+          value: promo.value,
+          minOrder: promo.minOrder,
+          maxDiscount: promo.maxDiscount,
+        };
+        const calc = calculatePromoDiscount(subtotal, applied, baseDeliveryFee);
+        if (calc.qualifies) {
+          appliedPromoCode = promo.code;
+          promoDiscount = calc.promoDiscount;
+          deliveryFee = calc.effectiveDeliveryFee;
+          deliverySavings = calc.deliverySavings;
+
+          await prisma.promoCode.update({
+            where: { id: promo.id },
+            data: { usageCount: { increment: 1 } },
+          });
+        }
+      }
+    }
+
+    const taxableAmount = Math.max(0, subtotal - promoDiscount);
+    const tax = +(taxableAmount * 0.08).toFixed(2);
+    const total = +Math.max(0, taxableAmount + deliveryFee + tax).toFixed(2);
+    const itemSavingsNum = Math.max(0, Number(itemDiscountSavings) || 0);
+    const totalDiscount = +(
+      itemSavingsNum +
+      promoDiscount +
+      deliverySavings
+    ).toFixed(2);
 
     const resolvedUserId =
       userId || (session?.user as { id?: string } | undefined)?.id || null;
@@ -48,6 +96,8 @@ export async function POST(request: NextRequest) {
         subtotal,
         deliveryFee,
         tax,
+        discount: totalDiscount,
+        promoCode: appliedPromoCode,
         total,
         status: paymentConfirmed ? "CONFIRMED" : "PENDING",
         items: {

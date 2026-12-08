@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Star, Plus, ArrowRight } from "lucide-react";
 import { useMouseTracking } from "@/hooks/useMouseTracking";
 import { formatCurrency } from "@/lib/utils";
+import { getDiscountedPrice } from "@/lib/discounts";
 import Image from "next/image";
 import { useAppSelector } from "@/store/hooks";
 import { AnimatePresence } from "framer-motion";
@@ -64,6 +65,8 @@ export function PizzaCard({ pizza, i, onClick, onQuickAdd }: PizzaCardProps) {
     pizza.description?.toLowerCase().includes("vegetarian") ||
     pizza.description?.toLowerCase().includes("four-cheese");
 
+  const priceInfo = getDiscountedPrice(pizza.price, pizza.discountPercent ?? 0);
+
   return (
     <motion.div
       ref={cardRef}
@@ -86,11 +89,23 @@ export function PizzaCard({ pizza, i, onClick, onQuickAdd }: PizzaCardProps) {
         />
 
         {/* Badges */}
-        <div className="absolute top-6 left-6 flex flex-col gap-3 z-20">
-          {pizza.featured && (
-            <span className="badge badge-red shadow-lg">HOT SELLER</span>
+        <div className="absolute top-6 left-6 flex flex-col gap-2.5 z-20">
+          {priceInfo.hasDiscount && (
+            <span
+              className="badge shadow-xl flex items-center gap-1.5 px-3.5 py-2 text-[11px]"
+              style={{
+                background: "linear-gradient(135deg, #e31e24, #ff6b00)",
+                color: "#ffffff",
+              }}
+            >
+              🔥 {priceInfo.discountPercent}% OFF · SAVE{" "}
+              {formatCurrency(priceInfo.savings)}
+            </span>
           )}
-          <span className="badge badge-green shadow-lg">ARTISAN</span>
+          {pizza.featured && (
+            <span className="badge badge-red shadow-lg w-fit">HOT SELLER</span>
+          )}
+          <span className="badge badge-green shadow-lg w-fit">ARTISAN</span>
         </div>
 
         {/* Cart Count Indicator */}
@@ -125,84 +140,108 @@ export function PizzaCard({ pizza, i, onClick, onQuickAdd }: PizzaCardProps) {
       </div>
 
       {/* Content Area */}
-      <div className="pizza-card-content" style={{ paddingTop: "50px" }}>
-        <div className="flex justify-between items-start gap-4">
-          <h3 className="text-2xl font-black transition-all group-hover:text-primary leading-tight">
-            {pizza.name}
-          </h3>
-          <div className="flex items-center justify-center gap-2 py-2 px-5 sm:px-6 rounded-full bg-elevated border-2 border-border shrink-0 mt-1 shadow-sm min-w-[70px]">
-            <Star size={16} className="text-yellow-400 fill-yellow-400" />
-            <span className="text-[14px] font-black leading-none mt-[2px]">
-              {pizza.rating}
-            </span>
+      <div className="pizza-card-content">
+        <div className="space-y-4">
+          <div className="flex justify-between items-start gap-4">
+            <h3 className="text-xl sm:text-2xl font-black transition-all group-hover:text-primary leading-tight">
+              {pizza.name}
+            </h3>
+            <div className="flex items-center justify-center gap-1.5 py-1.5 px-4 rounded-full bg-elevated border border-border shrink-0 shadow-sm">
+              <Star size={14} className="text-yellow-400 fill-yellow-400" />
+              <span className="text-[13px] font-black leading-none">
+                {pizza.rating}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <p
-          className="text-[15px] font-medium leading-relaxed opacity-80"
-          style={{ color: "var(--text-body)" }}
-        >
-          {pizza.description}
-        </p>
+          <p
+            className="text-[14px] font-medium leading-relaxed opacity-80 line-clamp-3"
+            style={{ color: "var(--text-body)" }}
+          >
+            {pizza.description}
+          </p>
 
-        <div className="flex flex-wrap gap-2">
-          {toppings.slice(0, 4).map((t: string, idx: number) => {
-            const colors = [
-              { bg: "rgba(227,30,36,0.1)", text: "var(--primary)" },
-              { bg: "rgba(0,141,68,0.1)", text: "var(--secondary)" },
-              { bg: "rgba(255,165,0,0.1)", text: "#ff8c00" },
-              { bg: "rgba(0,122,255,0.1)", text: "#007aff" },
-            ];
-            const color = colors[idx % colors.length];
-            return (
+          <div className="flex flex-wrap gap-2">
+            {toppings.slice(0, 4).map((t: string, idx: number) => {
+              const colors = [
+                { bg: "rgba(227,30,36,0.1)", text: "var(--primary)" },
+                { bg: "rgba(0,141,68,0.1)", text: "var(--secondary)" },
+                { bg: "rgba(255,165,0,0.1)", text: "#ff8c00" },
+                { bg: "rgba(0,122,255,0.1)", text: "#007aff" },
+              ];
+              const color = colors[idx % colors.length];
+
+              return (
+                <span
+                  key={idx}
+                  className="badge text-[10px] font-black tracking-widest px-3 py-1.5 rounded-lg"
+                  style={{
+                    background: color.bg,
+                    color: color.text,
+                    border: `1px solid ${color.text}20`,
+                  }}
+                >
+                  {t}
+                </span>
+              );
+            })}
+            {isVegetarian && (
               <span
-                key={idx}
-                className="badge text-[10px] font-black tracking-widest px-3 py-1.5 rounded-lg"
+                className="badge text-[10px] font-black tracking-widest px-3 py-1.5 rounded-lg uppercase"
                 style={{
-                  background: color.bg,
-                  color: color.text,
-                  border: `1px solid ${color.text}20`,
+                  background: "rgba(0,141,68,0.15)",
+                  color: "var(--secondary)",
+                  border: "1px solid var(--secondary)",
                 }}
               >
-                {t}
+                VEGETARIAN
               </span>
-            );
-          })}
-          {isVegetarian && (
-            <span
-              className="badge text-[10px] font-black tracking-widest px-4 py-2 rounded-lg uppercase"
-              style={{
-                background: "rgba(0,141,68,0.15)",
-                color: "var(--secondary)",
-                border: "1px solid var(--secondary)",
-              }}
-            >
-              VEGETARiAN
-            </span>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Bottom Price/Action */}
         <div
-          className="mt-4 pt-8 flex items-end justify-between"
+          className="pt-5 flex items-end justify-between"
           style={{ borderTop: "1px solid var(--border)" }}
         >
           <div>
             <span
-              className="text-[10px] font-extrabold uppercase tracking-[0.2em] mb-2 block"
+              className="text-[10px] font-extrabold uppercase tracking-[0.2em] mb-1.5 block"
               style={{ color: "var(--text-faint)" }}
             >
-              PRiCE STARTiNG AT
+              {priceInfo.hasDiscount ? "DISCOUNTED PRICE" : "PRICE STARTING AT"}
             </span>
-            <span
-              className="text-3xl font-black"
-              style={{
-                color: "var(--primary)",
-                fontFamily: "'Inter', sans-serif",
-              }}
-            >
-              {formatCurrency(pizza.price)}
-            </span>
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <span
+                className="text-3xl font-black"
+                style={{
+                  color: "var(--primary)",
+                  fontFamily: "'Inter', sans-serif",
+                }}
+              >
+                {formatCurrency(priceInfo.finalPrice)}
+              </span>
+              {priceInfo.hasDiscount && (
+                <span
+                  className="text-base font-bold line-through"
+                  style={{ color: "var(--text-faint)" }}
+                >
+                  {formatCurrency(priceInfo.originalPrice)}
+                </span>
+              )}
+            </div>
+            {priceInfo.hasDiscount && (
+              <span
+                className="inline-block mt-1.5 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                style={{
+                  background: "rgba(0,141,68,0.12)",
+                  color: "var(--secondary)",
+                }}
+              >
+                Save {formatCurrency(priceInfo.savings)} per pizza
+              </span>
+            )}
           </div>
 
           <div

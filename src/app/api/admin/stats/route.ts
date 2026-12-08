@@ -28,6 +28,8 @@ export async function GET() {
       allPayments,
       recentPayments,
       lastSevenDaysOrders,
+      totalDiscountsAgg,
+      activePromosCount,
     ] = await Promise.all([
       prisma.order.count(),
       prisma.order.aggregate({
@@ -91,6 +93,11 @@ export async function GET() {
         },
         select: { createdAt: true, total: true },
       }),
+      prisma.order.aggregate({
+        _sum: { discount: true },
+        where: { status: { not: "CANCELLED" } },
+      }),
+      prisma.promoCode.count({ where: { active: true } }),
     ]);
 
     // Aggregate payments by status
@@ -161,6 +168,8 @@ export async function GET() {
         succeededPaymentsCount,
         pendingPaymentsCount,
         failedPaymentsCount,
+        totalDiscountsGiven: totalDiscountsAgg._sum.discount || 0,
+        activePromosCount,
       },
       recentOrders,
       recentPayments,

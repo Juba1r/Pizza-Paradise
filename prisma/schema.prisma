@@ -75,23 +75,24 @@ model Address {
 }
 
 model Pizza {
-  id          String      @id @default(cuid())
-  name        String
-  description String
-  price       Float
-  category    Category    @default(SPECIALTY)
-  imageUrl    String
-  available   Boolean     @default(true)
-  featured    Boolean     @default(false)
-  rating      Float       @default(4.5)
-  reviewCount Int         @default(0)
-  toppings    String      // JSON array stored as string
-  tags        String      // JSON array stored as string
-  spiceLevel  Int         @default(1) // 1-5
-  prepTime    Int         @default(15) // minutes
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  orderItems  OrderItem[]
+  id              String      @id @default(cuid())
+  name            String
+  description     String
+  price           Float
+  discountPercent Float       @default(0)
+  category        Category    @default(SPECIALTY)
+  imageUrl        String
+  available       Boolean     @default(true)
+  featured        Boolean     @default(false)
+  rating          Float       @default(4.5)
+  reviewCount     Int         @default(0)
+  toppings        String      // JSON array stored as string
+  tags            String      // JSON array stored as string
+  spiceLevel      Int         @default(1) // 1-5
+  prepTime        Int         @default(15) // minutes
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  orderItems      OrderItem[]
 }
 
 model Order {
@@ -107,6 +108,8 @@ model Order {
   subtotal        Float
   deliveryFee     Float       @default(3.99)
   tax             Float
+  discount        Float       @default(0)
+  promoCode       String?
   notes           String?
   estimatedTime   Int         @default(30) // minutes
   createdAt       DateTime    @default(now())
@@ -179,4 +182,24 @@ enum Size {
   MEDIUM
   LARGE
   XL
+}
+
+model PromoCode {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  description String
+  type        PromoType @default(PERCENT)
+  value       Float
+  minOrder    Float     @default(0)
+  maxDiscount Float?
+  active      Boolean   @default(true)
+  usageCount  Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+enum PromoType {
+  PERCENT
+  FIXED
+  FREE_DELIVERY
 }

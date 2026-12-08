@@ -30,6 +30,7 @@ const pizzas = [
     description:
       "Smoky BBQ sauce base loaded with pulled chicken, caramelized onions, jalapeños, and smoked cheddar. Pure fire on every bite.",
     price: 16.99,
+    discountPercent: 15,
     category: Category.NON_VEG,
     imageUrl: "/images/pizzas/bbq-inferno.jpg",
     featured: true,
@@ -52,6 +53,7 @@ const pizzas = [
     description:
       "Black truffle oil base with wild mushroom medley, fontina cheese, fresh thyme, and toasted pine nuts. Luxury in every slice.",
     price: 19.99,
+    discountPercent: 20,
     category: Category.SPECIALTY,
     imageUrl: "/images/pizzas/truffle-mushroom.jpg",
     featured: true,
@@ -74,6 +76,7 @@ const pizzas = [
     description:
       "Double-stacked premium pepperoni with rich tomato sauce, mozzarella, and a secret herb blend baked to crispy perfection.",
     price: 15.99,
+    discountPercent: 10,
     category: Category.NON_VEG,
     imageUrl: "/images/pizzas/pepperoni.jpg",
     featured: true,
@@ -228,6 +231,7 @@ const pizzas = [
     description:
       "Sweet pineapple chunks with premium ham, mozzarella, and a honey-glazed crust that delivers tropical vibes in every bite.",
     price: 14.49,
+    discountPercent: 15,
     category: Category.NON_VEG,
     imageUrl: "/images/pizzas/hawaiian.jpg",
     featured: false,
@@ -305,10 +309,58 @@ async function main() {
     });
   }
 
+  // Seed promo codes
+  const promos = [
+    {
+      code: "PARADISE20",
+      description: "20% OFF orders over $20 (up to $15 off)",
+      type: "PERCENT" as const,
+      value: 20,
+      minOrder: 20,
+      maxDiscount: 15,
+      active: true,
+    },
+    {
+      code: "SLICE10",
+      description: "10% OFF any order — no minimum required",
+      type: "PERCENT" as const,
+      value: 10,
+      minOrder: 0,
+      maxDiscount: null,
+      active: true,
+    },
+    {
+      code: "FREEDEL",
+      description: "Free Delivery ($3.99 value) on orders $15+",
+      type: "FREE_DELIVERY" as const,
+      value: 3.99,
+      minOrder: 15,
+      maxDiscount: null,
+      active: true,
+    },
+    {
+      code: "FEAST5",
+      description: "$5.00 OFF orders $30+",
+      type: "FIXED" as const,
+      value: 5,
+      minOrder: 30,
+      maxDiscount: null,
+      active: true,
+    },
+  ];
+
+  for (const promo of promos) {
+    await prisma.promoCode.upsert({
+      where: { code: promo.code },
+      update: promo,
+      create: promo,
+    });
+  }
+
   console.log("✅ Database seeded successfully!");
   console.log(`👤 Admin: admin@pizzaparadise.com / admin123`);
   console.log(`👤 User: user@pizzaparadise.com / user123`);
-  console.log(`🍕 Created ${pizzas.length} pizzas`);
+  console.log(`🍕 Created ${pizzas.length} pizzas & ${promos.length} promo codes`);
 }
 
 main()

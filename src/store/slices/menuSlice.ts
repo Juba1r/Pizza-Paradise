@@ -5,6 +5,7 @@ export interface MenuPizza {
   name: string;
   description: string;
   price: number;
+  discountPercent?: number;
   imageUrl: string;
   category: string;
   toppings: string;
@@ -63,7 +64,10 @@ export const selectPizzas = (state: RootState) => {
 
   return items.filter((pizza) => {
     const matchesCategory =
-      activeCategory === "ALL" || pizza.category === activeCategory;
+      activeCategory === "ALL" ||
+      (activeCategory === "DEALS"
+        ? (pizza.discountPercent ?? 0) > 0
+        : pizza.category === activeCategory);
     const matchesSearch =
       pizza.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       pizza.description?.toLowerCase().includes(searchQuery.toLowerCase());
